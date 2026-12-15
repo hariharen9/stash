@@ -227,7 +227,8 @@ main {
   display: flex;
   gap: 8px;
   overflow-x: auto;
-  padding: 4px 4px 12px;
+  margin: 0 -14px;
+  padding: 4px 14px 12px;
   scrollbar-width: none;
 }
 
@@ -981,6 +982,7 @@ pre {
     flex-direction: column;
     gap: 6px;
     overflow: auto;
+    margin: 0;
     padding: 0 4px 0 0;
     scrollbar-width: thin;
   }
