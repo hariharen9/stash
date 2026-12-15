@@ -280,6 +280,60 @@ async function fetchSpecializedMetadata(
     }
   }
 
+  // Reddit (blocks cloud HTML scraping with 403; try oEmbed for posts, otherwise derive clean title + favicon)
+  if (host === "reddit.com" || host === "old.reddit.com") {
+    const faviconUrl =
+      "https://www.redditstatic.com/desktop2x/img/favicon/favicon-32x32.png";
+    if (parts[0] === "r" && parts[1]) {
+      const sub = `r/${parts[1]}`;
+      if (parts[2] === "comments" && parts[3]) {
+        try {
+          const oe = await fetch(
+            `https://www.reddit.com/oembed?url=${encodeURIComponent(rawUrl)}`,
+            { signal },
+          );
+          if (oe.ok) {
+            const d = (await oe.json()) as {
+              title?: string;
+              author_name?: string;
+            };
+            if (d.title) {
+              return {
+                title: d.title,
+                description: d.author_name ? `${sub} · u/${d.author_name}` : sub,
+                siteName: "reddit.com",
+                faviconUrl,
+              };
+            }
+          }
+        } catch {
+          // Fall through to slug parser
+        }
+        const slug = parts[4]
+          ? decodeURIComponent(parts[4]).replace(/[-_]+/g, " ")
+          : "Post";
+        return {
+          title: `${sub}: ${slug}`,
+          description: "Discussion on Reddit",
+          siteName: "reddit.com",
+          faviconUrl,
+        };
+      }
+      const sort = parts[2] ? ` (${parts[2]})` : "";
+      return {
+        title: `${sub}${sort}`,
+        description: "Subreddit on Reddit",
+        siteName: "reddit.com",
+        faviconUrl,
+      };
+    }
+    return {
+      title: "Reddit",
+      siteName: "reddit.com",
+      faviconUrl,
+    };
+  }
+
   // Direct image URL
   if (/\.(png|jpe?g|webp|gif|avif)$/i.test(u.pathname)) {
     const fileName = parts[parts.length - 1] || host;
