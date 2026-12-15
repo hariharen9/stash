@@ -103,6 +103,16 @@ export function App() {
   // Direct Convex mutations used when flushing the offline queue
   const rawCreateMutation = useMutation(convexApi.items.create);
   const rawGenerateUploadUrl = useMutation(convexApi.files.generateUploadUrl);
+  const seedDemoMutation = useMutation(convexApi.seed.demo);
+
+  const handleLoadSamples = useCallback(async () => {
+    try {
+      const res = await seedDemoMutation({});
+      showToast(`Loaded ${res.count} sample items ✓`);
+    } catch {
+      showToast("Couldn’t load sample items");
+    }
+  }, [seedDemoMutation, showToast]);
 
   const syncQueuedItem = useCallback(
     async (queued: QueuedSave) => {
@@ -670,6 +680,10 @@ export function App() {
             onUpdate={(patch) => void updateSettings(patch)}
             onOpenPalette={() => setActiveSheet({ kind: "palette" })}
             onCopyExport={() => void handleCopyExport()}
+            onLoadSamples={() => {
+              setActiveSheet(null);
+              void handleLoadSamples();
+            }}
             onSignOut={() => {
               setActiveSheet(null);
               void signOut();
@@ -691,9 +705,12 @@ export function App() {
 
         {activeSheet?.kind === "onboarding" && (
           <Onboarding
-            onComplete={() => {
+            onComplete={(loadSamples) => {
               void updateSettings({ onboardingSeen: true });
               setActiveSheet(null);
+              if (loadSamples) {
+                void handleLoadSamples();
+              }
             }}
           />
         )}

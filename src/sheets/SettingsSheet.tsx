@@ -5,16 +5,18 @@ interface SettingsSheetProps {
   onUpdate: (patch: Partial<StashSettings>) => void;
   onOpenPalette: () => void;
   onCopyExport: () => void;
+  onLoadSamples: () => void;
   onSignOut: () => void;
   onClose: () => void;
 }
 
-/** Settings sheet for theme, accent, density, sort, image storage, export, and sign out. */
+/** Settings sheet for theme, accent, density, sort, image storage, export, sample data, and sign out. */
 export function SettingsSheet({
   settings,
   onUpdate,
   onOpenPalette,
   onCopyExport,
+  onLoadSamples,
   onSignOut,
   onClose,
 }: SettingsSheetProps) {
@@ -147,6 +149,9 @@ export function SettingsSheet({
         </button>
         <button type="button" className="btn" onClick={onCopyExport}>
           Copy export
+        </button>
+        <button type="button" className="btn" onClick={onLoadSamples}>
+          Load sample items
         </button>
         <button type="button" className="btn" onClick={onSignOut}>
           Sign out

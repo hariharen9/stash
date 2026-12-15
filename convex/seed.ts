@@ -90,6 +90,16 @@ export const demo = mutation({
         archived: true,
         read: true,
       },
+      {
+        h: 100,
+        type: "text" as const,
+        text: "Deleted note you can still restore.",
+        tags: [],
+        pinned: false,
+        archived: false,
+        read: true,
+        trashedAt: now,
+      },
     ];
 
     for (const s of samples) {
@@ -105,6 +115,7 @@ export const demo = mutation({
         pinned: s.pinned,
         archived: s.archived,
         read: s.read,
+        trashedAt: "trashedAt" in s ? s.trashedAt : undefined,
         loading: false,
         searchText: [s.text, s.title ?? "", s.url ?? "", s.siteName ?? "", s.tags.join(" ")]
           .filter(Boolean)
@@ -113,5 +124,7 @@ export const demo = mutation({
         updatedAt: createdAt,
       });
     }
+
+    return { count: samples.length };
   },
 });

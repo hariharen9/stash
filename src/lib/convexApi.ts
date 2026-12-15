@@ -143,4 +143,11 @@ export const convexApi = {
       null
     >("settings:update"),
   },
+  seed: {
+    demo: makeFunctionReference<
+      "mutation",
+      Record<string, never>,
+      { count: number }
+    >("seed:demo"),
+  },
 };
