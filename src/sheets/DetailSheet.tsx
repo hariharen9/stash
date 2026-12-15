@@ -32,9 +32,17 @@ export function DetailSheet({
     item.type === "link" && item.url ? detectLinkMeta(item.url) : null;
   const ytId = linkMeta?.ytId ?? null;
   const ytStart = linkMeta?.ytStart ?? null;
-  const embedSrc = ytId
+  const ytEmbed = ytId
     ? `https://www.youtube-nocookie.com/embed/${ytId}${ytStart ? `?start=${ytStart}` : ""}`
     : null;
+  const vimeoEmbed = linkMeta?.vimeoId
+    ? `https://player.vimeo.com/video/${linkMeta.vimeoId}`
+    : null;
+  const spotifyEmbed = linkMeta?.spotifyEmbed ?? null;
+  const figmaEmbed = linkMeta?.figmaUrl
+    ? `https://www.figma.com/embed?embed_host=stash&url=${encodeURIComponent(linkMeta.figmaUrl)}`
+    : null;
+  const videoEmbed = ytEmbed ?? vimeoEmbed ?? figmaEmbed;
 
   return (
     <div className="detail">
@@ -64,13 +72,28 @@ export function DetailSheet({
         </span>
       </div>
 
-      {embedSrc ? (
+      {videoEmbed ? (
         <div className="detail-video">
           <iframe
-            src={embedSrc}
-            title={item.title || "YouTube video"}
+            src={videoEmbed}
+            title={item.title || "Embedded preview"}
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
             allowFullScreen
+          />
+        </div>
+      ) : spotifyEmbed ? (
+        <div style={{ marginBottom: "12px" }}>
+          <iframe
+            src={spotifyEmbed}
+            title={item.title || "Spotify player"}
+            width="100%"
+            height="152"
+            style={{
+              border: "3px solid var(--ink)",
+              borderRadius: "12px",
+            }}
+            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+            loading="lazy"
           />
         </div>
       ) : (
@@ -106,6 +129,12 @@ export function DetailSheet({
       {linkMeta?.npmPkg && (
         <pre style={{ marginBottom: "10px" }}>
           npm install {linkMeta.npmPkg}
+        </pre>
+      )}
+
+      {linkMeta?.pypiPkg && (
+        <pre style={{ marginBottom: "10px" }}>
+          pip install {linkMeta.pypiPkg}
         </pre>
       )}
 

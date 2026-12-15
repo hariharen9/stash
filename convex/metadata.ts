@@ -256,6 +256,162 @@ async function fetchSpecializedMetadata(
     }
   }
 
+  // PyPI package
+  if (host === "pypi.org" && parts[0] === "project" && parts[1]) {
+    const pkg = parts[1];
+    const res = await fetch(`https://pypi.org/pypi/${encodeURIComponent(pkg)}/json`, {
+      signal,
+    });
+    if (res.ok) {
+      const d = (await res.json()) as {
+        info?: {
+          name?: string;
+          version?: string;
+          summary?: string;
+          license?: string;
+        };
+      };
+      const info = d.info;
+      if (info) {
+        const meta = [
+          info.version ? `v${info.version}` : null,
+          info.license ? info.license.slice(0, 24) : null,
+        ]
+          .filter(Boolean)
+          .join(" · ");
+        return {
+          title: info.name || pkg,
+          description: [meta, info.summary].filter(Boolean).join(" — ") || undefined,
+          siteName: "pypi.org",
+          faviconUrl: "https://pypi.org/static/images/favicon.35549fe8.ico",
+        };
+      }
+    }
+  }
+
+  // Hacker News item
+  if (host === "news.ycombinator.com" && parts[0] === "item") {
+    const id = u.searchParams.get("id");
+    if (id && /^\d+$/.test(id)) {
+      const res = await fetch(
+        `https://hacker-news.firebaseio.com/v0/item/${id}.json`,
+        { signal },
+      );
+      if (res.ok) {
+        const d = (await res.json()) as {
+          title?: string;
+          score?: number;
+          descendants?: number;
+          by?: string;
+        } | null;
+        if (d?.title) {
+          const stats = [
+            typeof d.score === "number" ? `▲ ${d.score}` : null,
+            typeof d.descendants === "number" ? `${d.descendants} comments` : null,
+            d.by ? `by ${d.by}` : null,
+          ]
+            .filter(Boolean)
+            .join(" · ");
+          return {
+            title: d.title,
+            description: stats || undefined,
+            siteName: "news.ycombinator.com",
+            faviconUrl: "https://news.ycombinator.com/favicon.ico",
+          };
+        }
+      }
+    }
+  }
+
+  // Stack Overflow question
+  if (
+    host === "stackoverflow.com" &&
+    parts[0] === "questions" &&
+    parts[1] &&
+    /^\d+$/.test(parts[1])
+  ) {
+    const res = await fetch(
+      `https://api.stackexchange.com/2.3/questions/${parts[1]}?site=stackoverflow`,
+      { signal },
+    );
+    if (res.ok) {
+      const d = (await res.json()) as {
+        items?: Array<{
+          title?: string;
+          score?: number;
+          answer_count?: number;
+          is_answered?: boolean;
+          tags?: string[];
+        }>;
+      };
+      const q = d.items?.[0];
+      if (q?.title) {
+        const stats = [
+          typeof q.score === "number" ? `▲ ${q.score}` : null,
+          typeof q.answer_count === "number"
+            ? `${q.is_answered ? "✓ " : ""}${q.answer_count} answers`
+            : null,
+          q.tags?.slice(0, 3).map((t) => `#${t}`).join(" "),
+        ]
+          .filter(Boolean)
+          .join(" · ");
+        return {
+          title: decodeHtmlEntities(q.title),
+          description: stats || undefined,
+          siteName: "stackoverflow.com",
+          faviconUrl: "https://cdn.sstatic.net/Sites/stackoverflow/Img/favicon.ico",
+        };
+      }
+    }
+  }
+
+  // Spotify oEmbed
+  if (
+    host === "open.spotify.com" &&
+    parts.length >= 2 &&
+    ["track", "album", "playlist", "episode", "show"].includes(parts[0])
+  ) {
+    const res = await fetch(
+      `https://open.spotify.com/oembed?url=${encodeURIComponent(rawUrl)}`,
+      { signal },
+    );
+    if (res.ok) {
+      const d = (await res.json()) as {
+        title?: string;
+        thumbnail_url?: string;
+      };
+      return {
+        title: d.title || "Spotify",
+        description: `${parts[0][0].toUpperCase() + parts[0].slice(1)} on Spotify`,
+        siteName: "open.spotify.com",
+        thumbnailUrl: d.thumbnail_url,
+        faviconUrl: "https://open.spotify.com/favicon.ico",
+      };
+    }
+  }
+
+  // Vimeo oEmbed
+  if (host === "vimeo.com" && parts[0] && /^\d+$/.test(parts[0])) {
+    const res = await fetch(
+      `https://vimeo.com/api/oembed.json?url=${encodeURIComponent(rawUrl)}`,
+      { signal },
+    );
+    if (res.ok) {
+      const d = (await res.json()) as {
+        title?: string;
+        author_name?: string;
+        thumbnail_url?: string;
+      };
+      return {
+        title: d.title || "Vimeo Video",
+        description: d.author_name ? `By ${d.author_name}` : undefined,
+        siteName: "vimeo.com",
+        thumbnailUrl: d.thumbnail_url,
+        faviconUrl: "https://vimeo.com/favicon.ico",
+      };
+    }
+  }
+
   // Wikipedia summary
   const wikiMatch = host.match(/^([a-z]{2,3})\.wikipedia\.org$/);
   if (wikiMatch && parts[0] === "wiki" && parts[1]) {

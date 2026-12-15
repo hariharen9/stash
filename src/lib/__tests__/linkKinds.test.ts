@@ -38,5 +38,37 @@ describe("detectLinkMeta", () => {
     expect(detectLinkMeta("https://example.com/paper.pdf")).toMatchObject({
       kind: "pdf",
     });
+    expect(detectLinkMeta("https://pypi.org/project/fastapi/")).toMatchObject({
+      kind: "pypi",
+      pypiPkg: "fastapi",
+    });
+    expect(
+      detectLinkMeta("https://news.ycombinator.com/item?id=123456"),
+    ).toMatchObject({
+      kind: "hn",
+      hnId: "123456",
+    });
+    expect(
+      detectLinkMeta("https://stackoverflow.com/questions/11227809/why"),
+    ).toMatchObject({
+      kind: "stackoverflow",
+      soId: "11227809",
+    });
+    expect(
+      detectLinkMeta("https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT"),
+    ).toMatchObject({
+      kind: "spotify",
+      spotifyEmbed:
+        "https://open.spotify.com/embed/track/4cOdK2wGLETKBW3PvgPWqT",
+    });
+    expect(detectLinkMeta("https://vimeo.com/76979871")).toMatchObject({
+      kind: "vimeo",
+      vimeoId: "76979871",
+    });
+    expect(
+      detectLinkMeta("https://www.figma.com/design/abc123/My-Design"),
+    ).toMatchObject({
+      kind: "figma",
+    });
   });
 });
