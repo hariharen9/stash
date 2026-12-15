@@ -1,0 +1,731 @@
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type MouseEvent,
+} from "react";
+import { useConvexAuth, useMutation } from "convex/react";
+import { useAuthActions } from "@convex-dev/auth/react";
+import { AuthScreen } from "./components/AuthScreen";
+import { BulkBar } from "./components/BulkBar";
+import { CaptureBar } from "./components/CaptureBar";
+import { ContextMenu } from "./components/ContextMenu";
+import { DropOverlay } from "./components/DropOverlay";
+import { Header } from "./components/Header";
+import { InstallBanner } from "./components/InstallBanner";
+import type { CardAction } from "./components/ItemCard";
+import { Sheet } from "./components/Sheet";
+import { Sidebar } from "./components/Sidebar";
+import { Timeline } from "./components/Timeline";
+import { Toast, type ToastState } from "./components/Toast";
+import { useCapture } from "./hooks/useCapture";
+import { useHotkeys } from "./hooks/useHotkeys";
+import { useItems } from "./hooks/useItems";
+import {
+  queuedSaveToItem,
+  useOfflineQueue,
+} from "./hooks/useOfflineQueue";
+import { useSettings } from "./hooks/useSettings";
+import { convexApi } from "./lib/convexApi";
+import { collectTags } from "./lib/group";
+import type { QueuedSave } from "./lib/offlineQueue";
+import { filterItems } from "./lib/search";
+import {
+  FILTER_LIST,
+  type FilterType,
+  type StashItem,
+} from "./lib/types";
+import { CommandPalette, type PaletteCommand } from "./sheets/CommandPalette";
+import { DetailSheet } from "./sheets/DetailSheet";
+import { EditSheet } from "./sheets/EditSheet";
+import { Help } from "./sheets/Help";
+import { Onboarding } from "./sheets/Onboarding";
+import { SettingsSheet } from "./sheets/SettingsSheet";
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+}
+
+type ActiveSheet =
+  | { kind: "detail"; itemId: string }
+  | { kind: "edit"; itemId: string }
+  | { kind: "lightbox"; itemId: string }
+  | { kind: "settings" }
+  | { kind: "palette" }
+  | { kind: "help" }
+  | { kind: "onboarding" }
+  | { kind: "bulkTag"; ids: string[] }
+  | null;
+
+export function App() {
+  const { isLoading: authLoading, isAuthenticated } = useConvexAuth();
+  const { signOut } = useAuthActions();
+
+  const [filter, setFilter] = useState<FilterType>("all");
+  const [tag, setTag] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [selectedIds, setSelectedIds] = useState<Set<string> | null>(null);
+  const [animatedIds, setAnimatedIds] = useState<Set<string>>(() => new Set());
+  const [resurfaceDismissed, setResurfaceDismissed] = useState(false);
+  const [activeSheet, setActiveSheet] = useState<ActiveSheet>(null);
+  const [ctxMenu, setCtxMenu] = useState<{
+    item: StashItem;
+    x: number;
+    y: number;
+  } | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const [bulkTagInput, setBulkTagInput] = useState("");
+
+  const searchRef = useRef<HTMLInputElement>(null);
+  const captureRef = useRef<HTMLInputElement>(null);
+  const focusedCardIdRef = useRef<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+  const deferredPromptRef = useRef<BeforeInstallPromptEvent | null>(null);
+  const initialAnimDoneRef = useRef(false);
+
+  const showToast = useCallback(
+    (message: string, actionLabel?: string, onAction?: () => void) => {
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+      setToast({ id: Date.now(), message, actionLabel, onAction });
+      toastTimerRef.current = window.setTimeout(
+        () => setToast(null),
+        actionLabel ? 5000 : 2200,
+      );
+    },
+    [],
+  );
+
+  const { settings, updateSettings } = useSettings(isAuthenticated);
+
+  // Direct Convex mutations used when flushing the offline queue
+  const rawCreateMutation = useMutation(convexApi.items.create);
+  const rawGenerateUploadUrl = useMutation(convexApi.files.generateUploadUrl);
+
+  const syncQueuedItem = useCallback(
+    async (queued: QueuedSave) => {
+      let imageStorageId: string | undefined;
+      if (queued.type === "image" && queued.imageBlob) {
+        const postUrl = await rawGenerateUploadUrl({});
+        const res = await fetch(postUrl, {
+          method: "POST",
+          headers: { "Content-Type": queued.imageBlob.type || "image/webp" },
+          body: queued.imageBlob,
+        });
+        if (!res.ok) throw new Error("Upload failed");
+        const data = (await res.json()) as { storageId: string };
+        imageStorageId = data.storageId;
+      }
+
+      await rawCreateMutation({
+        type: queued.type,
+        text: queued.text,
+        url: queued.url,
+        title: queued.title,
+        siteName: queued.siteName,
+        tags: queued.tags,
+        imageStorageId,
+        imageWidth: queued.imageWidth,
+        imageHeight: queued.imageHeight,
+        imageBytes: queued.imageBytes,
+        createdAt: queued.createdAt,
+      });
+    },
+    [rawCreateMutation, rawGenerateUploadUrl],
+  );
+
+  const { isOnline, queued, enqueue } = useOfflineQueue({
+    enabled: isAuthenticated,
+    onSyncItem: syncQueuedItem,
+    onSynced: (count) => {
+      showToast(
+        `Synced ${count} queued ${count > 1 ? "saves" : "save"} ✓`,
+      );
+    },
+  });
+
+  const queuedItems = useMemo(() => queued.map(queuedSaveToItem), [queued]);
+
+  const {
+    items,
+    isLoading: itemsLoading,
+    createItem,
+    updateItem,
+    setRead,
+    setPinned,
+    setArchived,
+    trashItem,
+    restoreItem,
+    purgeItem,
+    emptyTrash,
+    bulkUpdate,
+    uploadImageBlob,
+  } = useItems(isAuthenticated, queuedItems);
+
+  // Stagger initial card pop-in once on load, then clear
+  useEffect(() => {
+    if (!initialAnimDoneRef.current && items.length > 0) {
+      initialAnimDoneRef.current = true;
+      setAnimatedIds(new Set(items.map((i) => i.id)));
+      const t = window.setTimeout(() => setAnimatedIds(new Set()), 600);
+      return () => window.clearTimeout(t);
+    }
+  }, [items]);
+
+  // Show onboarding on first run
+  useEffect(() => {
+    if (isAuthenticated && !settings.onboardingSeen) {
+      setActiveSheet((cur) => cur ?? { kind: "onboarding" });
+    }
+  }, [isAuthenticated, settings.onboardingSeen]);
+
+  // Header scroll shadow
+  useEffect(() => {
+    const onScroll = () => {
+      document.body.classList.toggle("sc", window.scrollY > 6);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  // Capture beforeinstallprompt for PWA install banner
+  useEffect(() => {
+    const onBeforeInstall = (ev: Event) => {
+      ev.preventDefault();
+      deferredPromptRef.current = ev as BeforeInstallPromptEvent;
+    };
+    window.addEventListener("beforeinstallprompt", onBeforeInstall);
+    return () =>
+      window.removeEventListener("beforeinstallprompt", onBeforeInstall);
+  }, []);
+
+  const markAnimated = useCallback((id: string) => {
+    setAnimatedIds(new Set([id]));
+    window.setTimeout(() => setAnimatedIds(new Set()), 550);
+  }, []);
+
+  const { isDragging, captureText, captureImage } = useCapture({
+    enabled: isAuthenticated,
+    isOnline,
+    imageStorageEnabled: settings.imageStorageEnabled,
+    items,
+    createItem,
+    uploadImageBlob,
+    enqueueOffline: enqueue,
+    onToast: showToast,
+    onItemSaved: markAnimated,
+  });
+
+  const visibleItems = useMemo(
+    () =>
+      filterItems(items, {
+        filter,
+        tag,
+        query,
+        sort: settings.sort,
+      }),
+    [items, filter, tag, query, settings.sort],
+  );
+
+  const existingTags = useMemo(() => collectTags(items), [items]);
+
+  const copyItem = useCallback(
+    async (item: StashItem) => {
+      try {
+        if (item.type === "image" && item.imageUrl) {
+          const res = await fetch(item.imageUrl);
+          const blob = await res.blob();
+          await navigator.clipboard.write([
+            new ClipboardItem({ [blob.type]: blob }),
+          ]);
+          showToast("Image copied ⧉");
+          return;
+        }
+        await navigator.clipboard.writeText(
+          item.type === "link" ? item.url ?? "" : item.text,
+        );
+        showToast("Copied ⧉");
+      } catch {
+        showToast("Copy blocked in this browser");
+      }
+    },
+    [showToast],
+  );
+
+  const handleCardAction = useCallback(
+    (action: CardAction | "select", item: StashItem) => {
+      if (action === "select") {
+        setSelectedIds(new Set([item.id]));
+        return;
+      }
+      if (action === "copy") {
+        void copyItem(item);
+      } else if (action === "open" && item.url) {
+        void setRead(item.id, true);
+        window.open(item.url, "_blank", "noopener");
+      } else if (action === "read") {
+        void setRead(item.id, !item.read);
+      } else if (action === "pin") {
+        markAnimated(item.id);
+        void setPinned(item.id, !item.pinned);
+      } else if (action === "arch") {
+        const nextArchived = !item.archived;
+        void setArchived(item.id, nextArchived);
+        showToast(nextArchived ? "Archived" : "Restored");
+      } else if (action === "edit") {
+        setActiveSheet({ kind: "edit", itemId: item.id });
+      } else if (action === "del") {
+        void trashItem(item.id);
+        showToast("Moved to trash", "Undo", () => {
+          markAnimated(item.id);
+          void restoreItem(item.id);
+        });
+      } else if (action === "restore") {
+        void restoreItem(item.id);
+        showToast("Restored");
+      } else if (action === "purge") {
+        void purgeItem(item.id);
+      }
+    },
+    [
+      copyItem,
+      markAnimated,
+      purgeItem,
+      restoreItem,
+      setArchived,
+      setPinned,
+      setRead,
+      showToast,
+      trashItem,
+    ],
+  );
+
+  const openDetail = useCallback(
+    (item: StashItem) => {
+      if (!item.read) void setRead(item.id, true);
+      setActiveSheet({ kind: "detail", itemId: item.id });
+    },
+    [setRead],
+  );
+
+  const focusCapture = useCallback(() => {
+    if (selectedIds) setSelectedIds(null);
+    const el = captureRef.current;
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    if (window.innerWidth >= 900) {
+      const reduced = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      el.scrollIntoView({
+        block: "nearest",
+        behavior: reduced ? "auto" : "smooth",
+      });
+    }
+  }, [selectedIds]);
+
+  const focusCardByStep = useCallback((dir: 1 | -1) => {
+    const cards = [...document.querySelectorAll<HTMLElement>("#out .card")];
+    if (cards.length === 0) return;
+    let idx = cards.findIndex((c) => c.dataset.id === focusedCardIdRef.current);
+    if (idx < 0) idx = dir > 0 ? -1 : 0;
+    idx = Math.max(0, Math.min(cards.length - 1, idx + dir));
+    const card = cards[idx];
+    focusedCardIdRef.current = card.dataset.id ?? null;
+    card.focus({ preventScroll: true });
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    card.scrollIntoView({
+      block: "nearest",
+      behavior: reduced ? "auto" : "smooth",
+    });
+  }, []);
+
+  const cycleTheme = useCallback(() => {
+    const order = ["auto", "light", "dark"] as const;
+    const next = order[(order.indexOf(settings.theme) + 1) % order.length];
+    void updateSettings({ theme: next });
+    showToast(`Theme: ${next}`);
+  }, [settings.theme, showToast, updateSettings]);
+
+  useHotkeys({
+    hasOpenSheet: activeSheet !== null,
+    hasContextMenu: ctxMenu !== null,
+    hasSelection: selectedIds !== null,
+    hasQuery: query.length > 0,
+    onOpenPalette: () => setActiveSheet({ kind: "palette" }),
+    onCloseSheet: () => setActiveSheet(null),
+    onCloseContextMenu: () => setCtxMenu(null),
+    onClearSelection: () => setSelectedIds(null),
+    onClearQuery: () => setQuery(""),
+    onFocusSearch: () => searchRef.current?.focus(),
+    onFocusCapture: focusCapture,
+    onFocusNextCard: () => focusCardByStep(1),
+    onFocusPrevCard: () => focusCardByStep(-1),
+    onOpenHelp: () => setActiveSheet({ kind: "help" }),
+  });
+
+  const paletteCommands: PaletteCommand[] = useMemo(
+    () => [
+      ...FILTER_LIST.map(([f, label]) => ({
+        label: `Go to ${label}`,
+        run: () => {
+          setFilter(f);
+          setTag(null);
+        },
+      })),
+      ...existingTags.map((t) => ({
+        label: `Filter #${t}`,
+        run: () => setTag(t),
+      })),
+      { label: "Settings", run: () => setActiveSheet({ kind: "settings" }) },
+      { label: "Switch theme", run: cycleTheme },
+      {
+        label: "Select items",
+        run: () => setSelectedIds(new Set()),
+      },
+      {
+        label: "Sort: newest",
+        run: () => void updateSettings({ sort: "new" }),
+      },
+      {
+        label: "Sort: oldest",
+        run: () => void updateSettings({ sort: "old" }),
+      },
+      {
+        label: "Sort: A to Z",
+        run: () => void updateSettings({ sort: "az" }),
+      },
+      { label: "Shortcuts", run: () => setActiveSheet({ kind: "help" }) },
+      { label: "Focus capture", run: focusCapture },
+    ],
+    [cycleTheme, existingTags, focusCapture, updateSettings],
+  );
+
+  const handleBulkAction = (action: "pin" | "archive" | "trash" | "tag") => {
+    const ids = [...(selectedIds ?? [])];
+    if (ids.length === 0) {
+      showToast("Select some items first");
+      return;
+    }
+    if (action === "tag") {
+      setBulkTagInput("");
+      setActiveSheet({ kind: "bulkTag", ids });
+      return;
+    }
+    void bulkUpdate(ids, action);
+    setSelectedIds(null);
+    showToast(`${ids.length} item${ids.length > 1 ? "s" : ""} updated`);
+  };
+
+  const handleBulkTagSubmit = (ev: FormEvent<HTMLFormElement>) => {
+    ev.preventDefault();
+    if (activeSheet?.kind !== "bulkTag") return;
+    const clean = bulkTagInput.trim().toLowerCase().replace(/^#/, "");
+    if (clean) {
+      void bulkUpdate(activeSheet.ids, "addTag", clean);
+    }
+    setSelectedIds(null);
+    setActiveSheet(null);
+  };
+
+  const handleToggleCheckbox = (item: StashItem, lineIndex: number) => {
+    const lines = item.text.split("\n");
+    lines[lineIndex] = lines[lineIndex].replace(/^- \[( |x)\]/, (_, c) =>
+      c === " " ? "- [x]" : "- [ ]",
+    );
+    const nextText = lines.join("\n");
+    void updateItem(item.id, { text: nextText });
+  };
+
+  const handleCopyExport = async () => {
+    try {
+      const payload = items.map((item) => {
+        const copy = { ...item };
+        delete copy.imageUrl;
+        return copy;
+      });
+      await navigator.clipboard.writeText(JSON.stringify(payload, null, 1));
+      showToast("Export copied ⧉");
+    } catch {
+      showToast("Copy blocked in this browser");
+    }
+  };
+
+  if (authLoading) {
+    return (
+      <div className="auth-wrap">
+        <div className="auth-card">
+          <span className="logo">Stash</span>
+          <div className="skel" />
+          <div className="skel" style={{ width: "60%" }} />
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return <AuthScreen />;
+  }
+
+  const sheetItem =
+    activeSheet && "itemId" in activeSheet
+      ? items.find((i) => i.id === activeSheet.itemId) ?? null
+      : null;
+
+  const sheetVariant =
+    activeSheet?.kind === "detail" || activeSheet?.kind === "lightbox"
+      ? "drawer"
+      : activeSheet?.kind === "palette"
+        ? "pal"
+        : "modal";
+
+  return (
+    <>
+      {!isOnline && (
+        <div className="off">Offline: saves are queued and sync later</div>
+      )}
+
+      <InstallBanner
+        visible={settings.onboardingSeen && !settings.installDismissed}
+        onInstall={() => {
+          if (deferredPromptRef.current) {
+            void deferredPromptRef.current.prompt();
+          } else {
+            showToast("Use your browser menu, then Install app");
+          }
+        }}
+        onDismiss={() => void updateSettings({ installDismissed: true })}
+      />
+
+      <Header
+        isOnline={isOnline}
+        queuedCount={queued.length}
+        searchRef={searchRef}
+        searchValue={query}
+        onSearchChange={setQuery}
+        onOpenPalette={() => setActiveSheet({ kind: "palette" })}
+        onCycleTheme={cycleTheme}
+        onOpenSettings={() => setActiveSheet({ kind: "settings" })}
+      />
+
+      <main className={settings.defaultView === "grid" ? "grid" : undefined}>
+        <Sidebar
+          items={items}
+          activeFilter={filter}
+          activeTag={tag}
+          isSelecting={selectedIds !== null}
+          onNewItem={focusCapture}
+          onToggleSelect={() =>
+            setSelectedIds((cur) => (cur ? null : new Set()))
+          }
+          onSelectFilter={(f) => {
+            setFilter(f);
+            setTag(null);
+          }}
+          onSelectTag={(t) => setTag((cur) => (cur === t ? null : t))}
+          onOpenHelp={() => setActiveSheet({ kind: "help" })}
+          onOpenSettings={() => setActiveSheet({ kind: "settings" })}
+        />
+
+        <div className="content">
+          {selectedIds ? (
+            <BulkBar
+              selectedCount={selectedIds.size}
+              onPin={() => handleBulkAction("pin")}
+              onArchive={() => handleBulkAction("archive")}
+              onTag={() => handleBulkAction("tag")}
+              onDelete={() => handleBulkAction("trash")}
+              onDone={() => setSelectedIds(null)}
+            />
+          ) : (
+            <CaptureBar
+              inputRef={captureRef}
+              imageStorageEnabled={settings.imageStorageEnabled}
+              onCaptureText={(t) => void captureText(t)}
+              onCaptureImages={(files) => {
+                if (files.length === 0) {
+                  showToast("Image storage is off (see Settings)");
+                  return;
+                }
+                files.forEach((f) => void captureImage(f));
+              }}
+            />
+          )}
+
+          {itemsLoading ? (
+            <div className="list" style={{ marginTop: "16px" }}>
+              <div className="card">
+                <div className="skel" />
+                <div className="skel" style={{ width: "60%" }} />
+              </div>
+              <div className="card">
+                <div className="skel" />
+                <div className="skel" style={{ width: "75%" }} />
+              </div>
+            </div>
+          ) : (
+            <Timeline
+              allItems={items}
+              visibleItems={visibleItems}
+              filter={filter}
+              tag={tag}
+              query={query}
+              sort={settings.sort}
+              isSelecting={selectedIds !== null}
+              selectedIds={selectedIds ?? new Set()}
+              animatedIds={animatedIds}
+              resurfaceDismissed={resurfaceDismissed}
+              onDismissResurface={() => setResurfaceDismissed(true)}
+              onEmptyTrash={() => {
+                void emptyTrash();
+                showToast("Trash emptied");
+              }}
+              onToggleSelect={(id) =>
+                setSelectedIds((cur) => {
+                  const next = new Set(cur);
+                  if (next.has(id)) next.delete(id);
+                  else next.add(id);
+                  return next;
+                })
+              }
+              onStartSelect={(id) => setSelectedIds(new Set([id]))}
+              onOpenDetail={openDetail}
+              onOpenLightbox={(item) =>
+                setActiveSheet({ kind: "lightbox", itemId: item.id })
+              }
+              onSelectTag={(t) => setTag((cur) => (cur === t ? null : t))}
+              onAction={handleCardAction}
+              onContextMenu={(ev: MouseEvent<HTMLElement>, item: StashItem) =>
+                setCtxMenu({ item, x: ev.clientX, y: ev.clientY })
+              }
+              onFocusCard={(id) => {
+                focusedCardIdRef.current = id;
+              }}
+            />
+          )}
+        </div>
+      </main>
+
+      <Sheet
+        open={activeSheet !== null}
+        variant={sheetVariant}
+        onClose={() => setActiveSheet(null)}
+      >
+        {activeSheet?.kind === "detail" && sheetItem && (
+          <DetailSheet
+            item={sheetItem}
+            onToggleCheckbox={handleToggleCheckbox}
+            onEdit={(item) =>
+              setActiveSheet({ kind: "edit", itemId: item.id })
+            }
+            onSelectTag={(t) => setTag(t)}
+            onClose={() => setActiveSheet(null)}
+          />
+        )}
+
+        {activeSheet?.kind === "lightbox" && sheetItem && (
+          <>
+            {sheetItem.imageUrl && (
+              <img
+                src={sheetItem.imageUrl}
+                alt={sheetItem.text || "Saved image"}
+                style={{
+                  width: "100%",
+                  border: "3px solid var(--ink)",
+                  borderRadius: "10px",
+                }}
+              />
+            )}
+            {sheetItem.text && <p>{sheetItem.text}</p>}
+            <button
+              type="button"
+              className="btn pri"
+              onClick={() => setActiveSheet(null)}
+            >
+              Close
+            </button>
+          </>
+        )}
+
+        {activeSheet?.kind === "edit" && sheetItem && (
+          <EditSheet
+            item={sheetItem}
+            existingTags={existingTags}
+            onSave={(patch) => {
+              void updateItem(sheetItem.id, patch);
+              setActiveSheet(null);
+              showToast("Changes saved ✓");
+            }}
+            onCancel={() => setActiveSheet(null)}
+          />
+        )}
+
+        {activeSheet?.kind === "settings" && (
+          <SettingsSheet
+            settings={settings}
+            onUpdate={(patch) => void updateSettings(patch)}
+            onOpenPalette={() => setActiveSheet({ kind: "palette" })}
+            onCopyExport={() => void handleCopyExport()}
+            onSignOut={() => {
+              setActiveSheet(null);
+              void signOut();
+            }}
+            onClose={() => setActiveSheet(null)}
+          />
+        )}
+
+        {activeSheet?.kind === "palette" && (
+          <CommandPalette
+            commands={paletteCommands}
+            onClose={() => setActiveSheet(null)}
+          />
+        )}
+
+        {activeSheet?.kind === "help" && (
+          <Help onClose={() => setActiveSheet(null)} />
+        )}
+
+        {activeSheet?.kind === "onboarding" && (
+          <Onboarding
+            onComplete={() => {
+              void updateSettings({ onboardingSeen: true });
+              setActiveSheet(null);
+            }}
+          />
+        )}
+
+        {activeSheet?.kind === "bulkTag" && (
+          <form onSubmit={handleBulkTagSubmit}>
+            <h2>Add a tag to {activeSheet.ids.length} items</h2>
+            <input
+              className="fld"
+              placeholder="Tag name"
+              autoFocus
+              value={bulkTagInput}
+              onChange={(ev) => setBulkTagInput(ev.target.value)}
+            />
+            <button type="submit" className="btn pri">
+              Add tag
+            </button>
+          </form>
+        )}
+      </Sheet>
+
+      <ContextMenu
+        item={ctxMenu?.item ?? null}
+        x={ctxMenu?.x ?? 0}
+        y={ctxMenu?.y ?? 0}
+        onAction={handleCardAction}
+        onClose={() => setCtxMenu(null)}
+      />
+
+      <DropOverlay active={isDragging} />
+
+      <Toast toast={toast} onDismiss={() => setToast(null)} />
+    </>
+  );
+}

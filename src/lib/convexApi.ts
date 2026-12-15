@@ -1,0 +1,146 @@
+import { makeFunctionReference } from "convex/server";
+import type { ConvexAuthApi } from "@convex-dev/auth/react";
+import type { useSignInWithUsernamePassword, useSignUpWithUsernamePassword } from "@convex-dev/auth/methods/username-password/react";
+import type { ItemType, StashSettings, ThemeType, SortType } from "./types";
+
+export interface ConvexItemDoc {
+  _id: string;
+  _creationTime: number;
+  ownerId: string;
+  type: ItemType;
+  text: string;
+  url?: string;
+  title?: string;
+  description?: string;
+  siteName?: string;
+  thumbnailUrl?: string;
+  faviconUrl?: string;
+  imageStorageId?: string;
+  imageUrl?: string;
+  imageWidth?: number;
+  imageHeight?: number;
+  imageBytes?: number;
+  tags: string[];
+  pinned: boolean;
+  archived: boolean;
+  read: boolean;
+  trashedAt?: number;
+  loading?: boolean;
+  searchText: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export const convexApi = {
+  auth: {
+    canSignUp: makeFunctionReference<"query", Record<string, never>, boolean>(
+      "auth:canSignUp",
+    ),
+    refreshSession: makeFunctionReference("auth:refreshSession") as ConvexAuthApi["refreshSession"],
+    signOut: makeFunctionReference("auth:signOut") as ConvexAuthApi["signOut"],
+    isAuthenticated: makeFunctionReference("auth:isAuthenticated") as ConvexAuthApi["isAuthenticated"],
+    signInWithUsernamePassword: makeFunctionReference(
+      "auth:signInWithUsernamePassword",
+    ) as Parameters<typeof useSignInWithUsernamePassword>[0]["signInWithUsernamePassword"],
+    signUpWithUsernamePassword: makeFunctionReference(
+      "auth:signUpWithUsernamePassword",
+    ) as Parameters<typeof useSignUpWithUsernamePassword>[0]["signUpWithUsernamePassword"],
+  },
+  items: {
+    list: makeFunctionReference<
+      "query",
+      Record<string, never>,
+      ConvexItemDoc[]
+    >("items:list"),
+    search: makeFunctionReference<
+      "query",
+      { query: string; type?: ItemType; archived?: boolean },
+      ConvexItemDoc[]
+    >("items:search"),
+    create: makeFunctionReference<
+      "mutation",
+      {
+        type: ItemType;
+        text: string;
+        url?: string;
+        title?: string;
+        siteName?: string;
+        tags: string[];
+        imageStorageId?: string;
+        imageWidth?: number;
+        imageHeight?: number;
+        imageBytes?: number;
+        createdAt?: number;
+      },
+      { id: string; duplicate: boolean }
+    >("items:create"),
+    update: makeFunctionReference<
+      "mutation",
+      { id: string; title?: string; text?: string; tags?: string[] },
+      null
+    >("items:update"),
+    setRead: makeFunctionReference<
+      "mutation",
+      { id: string; read: boolean },
+      null
+    >("items:setRead"),
+    setPinned: makeFunctionReference<
+      "mutation",
+      { id: string; pinned: boolean },
+      null
+    >("items:setPinned"),
+    setArchived: makeFunctionReference<
+      "mutation",
+      { id: string; archived: boolean },
+      null
+    >("items:setArchived"),
+    trash: makeFunctionReference<"mutation", { id: string }, null>(
+      "items:trash",
+    ),
+    restore: makeFunctionReference<"mutation", { id: string }, null>(
+      "items:restore",
+    ),
+    purge: makeFunctionReference<"mutation", { id: string }, null>(
+      "items:purge",
+    ),
+    emptyTrash: makeFunctionReference<
+      "mutation",
+      Record<string, never>,
+      null
+    >("items:emptyTrash"),
+    bulkUpdate: makeFunctionReference<
+      "mutation",
+      {
+        ids: string[];
+        action: "pin" | "archive" | "trash" | "addTag";
+        tag?: string;
+      },
+      null
+    >("items:bulkUpdate"),
+  },
+  files: {
+    generateUploadUrl: makeFunctionReference<
+      "mutation",
+      Record<string, never>,
+      string
+    >("files:generateUploadUrl"),
+  },
+  settings: {
+    get: makeFunctionReference<"query", Record<string, never>, StashSettings>(
+      "settings:get",
+    ),
+    update: makeFunctionReference<
+      "mutation",
+      {
+        imageStorageEnabled?: boolean;
+        theme?: ThemeType;
+        defaultView?: "list" | "grid";
+        sort?: SortType;
+        accent?: number;
+        onboardingSeen?: boolean;
+        installDismissed?: boolean;
+      },
+      null
+    >("settings:update"),
+  },
+};

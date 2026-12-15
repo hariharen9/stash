@@ -1,0 +1,53 @@
+import { defineSchema, defineTable } from "convex/server";
+import { v } from "convex/values";
+
+export default defineSchema({
+  users: defineTable({
+    username: v.optional(v.string()),
+    name: v.optional(v.string()),
+  }),
+
+  items: defineTable({
+    ownerId: v.id("users"),
+    type: v.union(v.literal("text"), v.literal("link"), v.literal("image")),
+    text: v.string(),
+    url: v.optional(v.string()),
+    title: v.optional(v.string()),
+    description: v.optional(v.string()),
+    siteName: v.optional(v.string()),
+    thumbnailUrl: v.optional(v.string()),
+    faviconUrl: v.optional(v.string()),
+    imageStorageId: v.optional(v.id("_storage")),
+    imageWidth: v.optional(v.number()),
+    imageHeight: v.optional(v.number()),
+    imageBytes: v.optional(v.number()),
+    tags: v.array(v.string()),
+    pinned: v.boolean(),
+    archived: v.boolean(),
+    read: v.boolean(),
+    trashedAt: v.optional(v.number()),
+    loading: v.optional(v.boolean()),
+    searchText: v.string(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_owner_created", ["ownerId", "createdAt"])
+    .index("by_owner_pinned", ["ownerId", "pinned"])
+    .index("by_owner_url", ["ownerId", "url"])
+    .index("by_trashed", ["trashedAt"])
+    .searchIndex("search_items", {
+      searchField: "searchText",
+      filterFields: ["ownerId", "type", "archived"],
+    }),
+
+  settings: defineTable({
+    ownerId: v.id("users"),
+    imageStorageEnabled: v.boolean(),
+    theme: v.union(v.literal("auto"), v.literal("light"), v.literal("dark")),
+    defaultView: v.union(v.literal("list"), v.literal("grid")),
+    sort: v.union(v.literal("new"), v.literal("old"), v.literal("az")),
+    accent: v.number(),
+    onboardingSeen: v.boolean(),
+    installDismissed: v.boolean(),
+  }).index("by_owner", ["ownerId"]),
+});

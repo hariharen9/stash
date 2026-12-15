@@ -1,0 +1,81 @@
+export type ItemType = "text" | "link" | "image";
+
+export type FilterType =
+  | "all"
+  | "unread"
+  | "link"
+  | "text"
+  | "image"
+  | "pinned"
+  | "archived"
+  | "trash";
+
+export type SortType = "new" | "old" | "az";
+export type ThemeType = "auto" | "light" | "dark";
+
+export interface StashItem {
+  id: string;
+  type: ItemType;
+  text: string;
+  url?: string;
+  title?: string;
+  description?: string;
+  siteName?: string;
+  thumbnailUrl?: string;
+  faviconUrl?: string;
+  imageStorageId?: string;
+  imageUrl?: string;
+  imageWidth?: number;
+  imageHeight?: number;
+  imageBytes?: number;
+  tags: string[];
+  pinned: boolean;
+  archived: boolean;
+  read: boolean;
+  trashedAt?: number;
+  createdAt: number;
+  updatedAt: number;
+  /** True while link metadata action is still running */
+  loading?: boolean;
+  /** True while item is queued offline in IndexedDB */
+  pending?: boolean;
+}
+
+export interface StashSettings {
+  imageStorageEnabled: boolean;
+  theme: ThemeType;
+  defaultView: "list" | "grid";
+  sort: SortType;
+  accent: number;
+  onboardingSeen: boolean;
+  installDismissed: boolean;
+}
+
+export const ACCENT_PALETTE = [
+  "#ffd93d",
+  "#ff7eb6",
+  "#74c0fc",
+  "#8ce99a",
+  "#ffa94d",
+] as const;
+
+export const DEFAULT_SETTINGS: StashSettings = {
+  imageStorageEnabled: true,
+  theme: "light",
+  defaultView: "list",
+  sort: "new",
+  accent: 0,
+  onboardingSeen: false,
+  installDismissed: false,
+};
+
+export const FILTER_LIST: ReadonlyArray<[FilterType, string]> = [
+  ["all", "All"],
+  ["unread", "Unread"],
+  ["link", "Links"],
+  ["text", "Notes"],
+  ["image", "Images"],
+  ["pinned", "★ Pinned"],
+  ["archived", "Archived"],
+  ["trash", "Trash"],
+];

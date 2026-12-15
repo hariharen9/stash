@@ -1,0 +1,2342 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Stash — save it, find it</title>
+    <meta
+      name="claude:search"
+      content="Interactive mock UI for Stash, a neobrutalist save-for-later app for links, notes and images. Paste or share to save, search instantly, pin, tag and archive. A responsive PWA design reference, similar to Pocket, Raindrop or a WhatsApp self-chat."
+    />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&family=DM+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        box-sizing: border-box;
+        padding-top: env(safe-area-inset-top, 0px);
+        --bg: #fff3d6;
+        --ink: #161616;
+        --card: #fffdf6;
+        --mut: #5a5a5a;
+        --on: #161616;
+        --y: #ffd93d;
+        --ac: #ffd93d;
+        --sh: 4px 4px 0 var(--ink);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+          --bg: #17171c;
+          --ink: #f3efe3;
+          --card: #24242c;
+          --mut: #a9a9b5;
+        }
+      }
+      :root[data-theme="dark"] {
+        --bg: #17171c;
+        --ink: #f3efe3;
+        --card: #24242c;
+        --mut: #a9a9b5;
+      }
+      *,
+      *::before,
+      *::after {
+        box-sizing: inherit;
+      }
+      html {
+        scroll-padding-top: env(safe-area-inset-top, 0px);
+      }
+      body {
+        margin: 0;
+        background: var(--bg)
+          radial-gradient(
+            color-mix(in srgb, var(--ink) 16%, transparent) 1px,
+            transparent 1px
+          )
+          0 0/22px 22px;
+        color: var(--ink);
+        font:
+          500 16px/1.4 "Bricolage Grotesque",
+          system-ui,
+          sans-serif;
+        -webkit-tap-highlight-color: transparent;
+      }
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0 0 auto;
+        height: env(safe-area-inset-top, 0px);
+        background: var(--bg);
+        z-index: 30;
+      }
+      button,
+      input,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+      .btn {
+        border: 3px solid var(--ink);
+        background: var(--card);
+        border-radius: 10px;
+        padding: 8px 12px;
+        font-weight: 800;
+        cursor: pointer;
+        box-shadow: 3px 3px 0 var(--ink);
+        transition:
+          transform 0.08s,
+          box-shadow 0.08s;
+      }
+      .btn:active {
+        transform: translate(3px, 3px);
+        box-shadow: none;
+      }
+      .btn:focus-visible,
+      .chip:focus-visible,
+      input:focus-visible,
+      textarea:focus-visible {
+        outline: 3px solid var(--ac);
+        outline-offset: 2px;
+      }
+      .pri {
+        background: var(--ac);
+        color: var(--on);
+      }
+      header {
+        position: sticky;
+        top: env(safe-area-inset-top, 0px);
+        z-index: 20;
+        background: var(--bg);
+        border-bottom: 3px solid var(--ink);
+        padding: 0;
+      }
+      .head-in {
+        padding: 10px 14px;
+      }
+      .row,
+      .topbar,
+      .actions {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .sp {
+        flex: 1;
+      }
+      .logo {
+        font-size: 24px;
+        font-weight: 800;
+        background: var(--ac);
+        color: var(--on);
+        border: 3px solid var(--ink);
+        padding: 0 10px;
+        border-radius: 10px;
+        box-shadow: 3px 3px 0 var(--ink);
+        transform: rotate(-2deg);
+      }
+      .search,
+      .fld,
+      .cap input {
+        border: 3px solid var(--ink);
+        border-radius: 12px;
+        padding: 10px 12px;
+        background: var(--card);
+      }
+      .search {
+        width: 100%;
+        margin-top: 10px;
+        box-shadow: var(--sh);
+      }
+      .bulk-row {
+        max-width: 760px;
+        margin: auto;
+        flex-wrap: wrap;
+      }
+      .side-head,
+      .side-foot,
+      .grp,
+      .cap-hint {
+        display: none;
+      }
+      .taglist {
+        display: contents;
+      }
+      .chip .n {
+        margin-left: 6px;
+        font: 500 11px "DM Mono", monospace;
+        opacity: 0.55;
+      }
+      .card {
+        cursor: pointer;
+      }
+      .card:focus-visible {
+        outline: 4px solid var(--ac);
+        outline-offset: 3px;
+      }
+      ::selection {
+        background: var(--ac);
+        color: var(--on);
+      }
+      kbd {
+        font: 500 11px "DM Mono", monospace;
+        border: 2px solid var(--ink);
+        border-radius: 4px;
+        padding: 0 4px;
+        background: var(--card);
+      }
+      .off {
+        display: none;
+        background: #ffa94d;
+        color: #161616;
+        text-align: center;
+        font:
+          500 12px "DM Mono",
+          monospace;
+        padding: 4px;
+        border-bottom: 3px solid var(--ink);
+      }
+      main {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 12px 14px 130px;
+      }
+      .cap {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 20;
+        background: var(--bg);
+        border-top: 3px solid var(--ink);
+        padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+      }
+      .cap form {
+        max-width: 760px;
+        margin: auto;
+        display: flex;
+        gap: 8px;
+      }
+      .cap input {
+        flex: 1;
+        min-width: 0;
+        box-shadow: var(--sh);
+        padding: 12px;
+      }
+      .chips {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        padding: 4px 4px 12px;
+        scrollbar-width: none;
+      }
+      .chip {
+        flex: none;
+        border: 3px solid var(--ink);
+        border-radius: 99px;
+        padding: 3px 12px;
+        background: var(--card);
+        font-weight: 800;
+        cursor: pointer;
+        font-size: 14px;
+      }
+      .chip.on {
+        background: var(--ac);
+        color: var(--on);
+      }
+      .day {
+        font:
+          500 13px "DM Mono",
+          monospace;
+        margin: 18px 0 8px;
+        color: var(--mut);
+      }
+      .list {
+        display: grid;
+        gap: 14px;
+      }
+      .grid .list {
+        grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      }
+      .grid .card {
+        padding: 10px;
+        gap: 6px;
+      }
+      .grid .thumb {
+        height: 62px;
+      }
+      .grid .ttl {
+        font-size: 17px;
+      }
+      .card {
+        background: var(--card);
+        border: 3px solid var(--ink);
+        border-radius: 14px;
+        box-shadow: var(--sh);
+        padding: 12px;
+        display: grid;
+        gap: 8px;
+        align-content: start;
+        overflow: hidden;
+        animation: pop 0.22s ease both;
+      }
+      .card.pin {
+        background: color-mix(in srgb, var(--ac) 22%, var(--card));
+      }
+      @keyframes pop {
+        from {
+          transform: translateY(8px) scale(0.98);
+          opacity: 0;
+        }
+      }
+      .badge {
+        font:
+          500 12px "DM Mono",
+          monospace;
+        border: 2px solid var(--ink);
+        border-radius: 6px;
+        padding: 0 6px;
+        color: var(--on);
+      }
+      .thumb {
+        height: 78px;
+        border: 3px solid var(--ink);
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        font-size: 34px;
+        font-weight: 800;
+        color: var(--on);
+      }
+      .card img {
+        width: 100%;
+        max-height: 260px;
+        object-fit: cover;
+        border: 3px solid var(--ink);
+        border-radius: 10px;
+        cursor: zoom-in;
+      }
+      .ttl {
+        font-weight: 800;
+        font-size: 18px;
+        line-height: 1.2;
+        overflow-wrap: anywhere;
+      }
+      .dom,
+      .mut {
+        font:
+          400 12px "DM Mono",
+          monospace;
+        color: var(--mut);
+        overflow-wrap: anywhere;
+      }
+      .txt {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        display: -webkit-box;
+        -webkit-line-clamp: 6;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      mark {
+        background: var(--ac);
+        color: var(--on);
+        padding: 0 2px;
+      }
+      .tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .tag {
+        font:
+          500 12px "DM Mono",
+          monospace;
+        border: 2px dashed var(--ink);
+        border-radius: 6px;
+        padding: 0 6px;
+        cursor: pointer;
+      }
+      .acts {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .acts .btn {
+        padding: 3px 7px;
+        box-shadow: 2px 2px 0 var(--ink);
+      }
+      .skel {
+        height: 16px;
+        border-radius: 6px;
+        background: var(--mut);
+        opacity: 0.3;
+        animation: sk 1s infinite;
+      }
+      @keyframes sk {
+        50% {
+          opacity: 0.12;
+        }
+      }
+      .empty {
+        text-align: center;
+        padding: 40px 12px;
+        border: 3px dashed var(--ink);
+        border-radius: 14px;
+        margin-top: 16px;
+      }
+      .sb {
+        position: fixed;
+        inset: 0;
+        background: #0009;
+        z-index: 40;
+        display: none;
+        align-items: flex-end;
+        justify-content: center;
+      }
+      .sb.on {
+        display: flex;
+      }
+      .sheet {
+        background: var(--bg);
+        border: 3px solid var(--ink);
+        border-radius: 20px 20px 0 0;
+        width: min(560px, 100%);
+        max-height: 88vh;
+        overflow: auto;
+        padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+        animation: up 0.2s ease;
+      }
+      .sheet-x {
+        position: sticky;
+        top: -16px;
+        z-index: 3;
+        display: flex;
+        justify-content: flex-end;
+        margin: -16px -16px 2px;
+        padding: 8px 8px 0;
+        background: var(--bg);
+      }
+      .sheet-x .x {
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        display: grid;
+        place-items: center;
+        border-width: 2px;
+        box-shadow: 2px 2px 0 var(--ink);
+      }
+      .ctx {
+        position: fixed;
+        z-index: 70;
+        min-width: 220px;
+        padding: 6px;
+        background: var(--card);
+        border: 3px solid var(--ink);
+        border-radius: 10px;
+        box-shadow: var(--sh);
+        display: none;
+      }
+      .ctx.on {
+        display: block;
+        animation: fade 0.12s;
+      }
+      .ctx button {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        border: 0;
+        background: none;
+        color: inherit;
+        padding: 7px 8px;
+        border-radius: 6px;
+        font: 800 14px "Bricolage Grotesque", system-ui, sans-serif;
+        text-align: left;
+        cursor: pointer;
+      }
+      .ctx button:hover,
+      .ctx button:focus-visible {
+        background: var(--ac);
+        color: var(--on);
+        outline: none;
+      }
+      .ctx .key {
+        margin-left: auto;
+        font: 500 11px "DM Mono", monospace;
+        opacity: 0.55;
+      }
+      .ctx .sep {
+        height: 2px;
+        background: var(--ink);
+        opacity: 0.12;
+        margin: 4px 6px;
+      }
+      .drop {
+        position: fixed;
+        inset: 12px;
+        z-index: 25;
+        border: 4px dashed var(--ink);
+        border-radius: 18px;
+        background: color-mix(in srgb, var(--ac) 42%, transparent);
+        display: grid;
+        place-items: center;
+        font-size: 22px;
+        font-weight: 800;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.12s;
+      }
+      .drop.on {
+        opacity: 1;
+      }
+      .btn.on {
+        background: var(--ac);
+        color: var(--on);
+      }
+      @media (pointer: fine) {
+        * {
+          scrollbar-width: thin;
+          scrollbar-color: var(--ink) transparent;
+        }
+        ::-webkit-scrollbar {
+          width: 12px;
+          height: 12px;
+        }
+        ::-webkit-scrollbar-thumb {
+          background: var(--ink);
+          border: 3px solid var(--bg);
+          border-radius: 99px;
+        }
+        ::-webkit-scrollbar-track {
+          background: transparent;
+        }
+      }
+      @keyframes up {
+        from {
+          transform: translateY(40px);
+        }
+      }
+      .sheet h2 {
+        margin: 0 0 10px;
+      }
+      .fld {
+        width: 100%;
+        margin: 4px 0 10px;
+      }
+      .tog {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 0;
+        border-bottom: 2px dashed var(--ink);
+      }
+      pre {
+        background: var(--card);
+        border: 3px solid var(--ink);
+        border-radius: 10px;
+        padding: 8px;
+        overflow-x: auto;
+        font:
+          400 11px "DM Mono",
+          monospace;
+      }
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+        transform: translateX(-50%);
+        z-index: 50;
+        background: var(--ink);
+        color: var(--bg);
+        border-radius: 10px;
+        padding: 10px 14px;
+        font-weight: 800;
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        max-width: 92vw;
+      }
+      .toast button {
+        background: var(--ac);
+        border: 0;
+        border-radius: 6px;
+        font-weight: 800;
+        padding: 2px 10px;
+        color: var(--on);
+      }
+      @media (max-width: 380px) {
+        .logo {
+          font-size: 21px;
+          padding: 0 8px;
+        }
+        .actions {
+          gap: 4px;
+        }
+        .actions .btn {
+          padding: 8px 7px;
+        }
+      }
+      @media (min-width: 900px) {
+        html {
+          scroll-padding-top: calc(
+            env(safe-area-inset-top, 0px) + var(--head, 68px) + 16px
+          );
+        }
+        .head-in {
+          max-width: 1240px;
+          margin: 0 auto;
+          padding: 10px 28px;
+          display: grid;
+          grid-template-columns: auto minmax(0, 1fr) auto;
+          align-items: center;
+          gap: 20px;
+        }
+        .topbar {
+          display: contents;
+        }
+        .head-in .sp {
+          display: none;
+        }
+        .logo {
+          grid-column: 1;
+          grid-row: 1;
+        }
+        .search {
+          grid-column: 2;
+          grid-row: 1;
+          width: 100%;
+          max-width: 640px;
+          margin: 0;
+        }
+        .actions {
+          grid-column: 3;
+          grid-row: 1;
+        }
+        main {
+          max-width: 1240px;
+          margin: 0 auto;
+          padding: 18px 28px 64px;
+          display: grid;
+          grid-template-columns: clamp(200px, 18vw, 240px) minmax(0, 1fr);
+          column-gap: 26px;
+          align-items: start;
+        }
+        .content {
+          min-width: 0;
+        }
+        .side {
+          position: sticky;
+          top: calc(env(safe-area-inset-top, 0px) + var(--head, 68px) + 12px);
+          height: calc(100dvh - var(--head, 68px) - 36px);
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+          padding: 12px;
+          background: var(--card);
+          border: 3px solid var(--ink);
+          border-radius: 14px;
+          box-shadow: var(--sh);
+        }
+        .side-head {
+          display: block;
+        }
+        .side-new {
+          width: 100%;
+        }
+        .side-stat {
+          margin-top: 8px;
+          font: 500 12px "DM Mono", monospace;
+          color: var(--mut);
+        }
+        .side-foot {
+          display: flex;
+          flex: none;
+          gap: 6px;
+          flex-wrap: wrap;
+          padding-top: 12px;
+          border-top: 2px dashed var(--ink);
+        }
+        .side-foot .btn {
+          font-size: 12px;
+          padding: 4px 8px;
+        }
+        .side .chips {
+          flex: 1;
+          min-height: 0;
+          flex-direction: column;
+          gap: 6px;
+          overflow: auto;
+          padding: 0 4px 0 0;
+          scrollbar-width: thin;
+        }
+        .side .grp {
+          display: block;
+          font: 500 11px "DM Mono", monospace;
+          text-transform: uppercase;
+          letter-spacing: 0.08em;
+          color: var(--mut);
+          margin: 12px 2px 2px;
+        }
+        .side .chip {
+          width: 100%;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          border-width: 2px;
+          border-radius: 8px;
+          padding: 6px 10px;
+          box-shadow: none;
+          text-align: left;
+        }
+        .side .chip.on {
+          box-shadow: 3px 3px 0 var(--ink);
+        }
+        .side .chip .n {
+          margin-left: auto;
+        }
+        .side .taglist {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+        }
+        .side .taglist .chip {
+          width: auto;
+          font-size: 12px;
+          padding: 2px 8px;
+        }
+        .cap {
+          position: static;
+          border: 0;
+          background: none;
+          padding: 0 0 12px;
+        }
+        #cp {
+          position: sticky;
+          top: calc(env(safe-area-inset-top, 0px) + var(--head, 68px));
+          z-index: 12;
+          background: var(--bg);
+          padding: 8px 0 14px;
+        }
+        #cp form {
+          max-width: none;
+        }
+        #cp input {
+          padding: 14px;
+          font-size: 17px;
+        }
+        .cap-hint {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 10px;
+          margin: 0 2px 8px;
+          font: 500 12px "DM Mono", monospace;
+        }
+        .cap-hint b {
+          font: 800 14px "Bricolage Grotesque", system-ui, sans-serif;
+        }
+        #bulk {
+          position: sticky;
+          top: calc(env(safe-area-inset-top, 0px) + var(--head, 68px));
+          z-index: 12;
+          background: var(--bg);
+          padding: 8px 0;
+        }
+        #bulk .bulk-row {
+          max-width: none;
+        }
+        #out .list {
+          grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+          align-items: start;
+        }
+        .grid #out .list {
+          grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+          gap: 10px;
+        }
+        .card {
+          scroll-margin-top: calc(var(--head, 68px) + 150px);
+        }
+        .card:hover {
+          z-index: 2;
+        }
+        .acts .btn {
+          padding: 2px 7px;
+          font-size: 13px;
+        }
+        .sb {
+          align-items: center;
+        }
+        .sheet {
+          width: min(680px, 100%);
+          border-radius: 20px;
+          box-shadow: 8px 8px 0 var(--ink);
+        }
+        .sb.drawer {
+          align-items: stretch;
+          justify-content: flex-end;
+        }
+        .sb.drawer .sheet {
+          width: min(540px, 100%);
+          height: 100%;
+          max-height: none;
+          border-radius: 0;
+          border-right: 0;
+          box-shadow: -8px 0 0 var(--ink);
+          padding: 20px 22px calc(20px + env(safe-area-inset-bottom, 0px));
+          animation: drawer 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .sb.drawer .sheet-x {
+          top: -20px;
+          margin: -20px -22px 2px;
+          padding: 10px 14px 0;
+        }
+        .sb.pal {
+          align-items: flex-start;
+        }
+        .sb.pal .sheet {
+          margin-top: 12vh;
+          max-height: 60vh;
+          width: min(620px, 100%);
+          animation: dlg 0.18s ease;
+        }
+        .toast {
+          bottom: 24px;
+        }
+        @keyframes drawer {
+          from {
+            transform: translateX(80px);
+            opacity: 0;
+          }
+        }
+        @keyframes dlg {
+          from {
+            transform: translateY(-10px) scale(0.98);
+            opacity: 0;
+          }
+        }
+      }
+      @media (hover: hover) and (min-width: 900px) {
+        .card .acts {
+          opacity: 0.62;
+          transition: opacity 0.15s;
+        }
+        .card:hover .acts,
+        .card:focus-within .acts {
+          opacity: 1;
+        }
+      }
+      .card {
+        touch-action: pan-y;
+      }
+      .card.unread {
+        border-left-width: 10px;
+      }
+      .card.sel {
+        outline: 4px solid var(--ac);
+        outline-offset: -7px;
+      }
+      .ib {
+        display: none;
+        align-items: center;
+        gap: 8px;
+        background: var(--ac);
+        color: var(--on);
+        border-bottom: 3px solid var(--ink);
+        padding: 6px 14px;
+        font-weight: 800;
+        font-size: 14px;
+      }
+      .ib span {
+        flex: 1;
+      }
+      .ib .btn {
+        padding: 2px 10px;
+      }
+      .net {
+        background: #8ce99a;
+        color: #161616;
+        display: grid;
+        place-items: center;
+        min-width: 44px;
+      }
+      .net.offl {
+        background: #ffa94d;
+      }
+      .dot {
+        display: block;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        border: 2px solid #161616;
+        background: #161616;
+      }
+      .net.onl .dot {
+        background: #0b7a2a;
+        border-color: #0b7a2a;
+        box-shadow: 0 0 0 0 #0b7a2a99;
+        animation: pulse 1.6s infinite;
+      }
+      .net.offl .dot {
+        background: transparent;
+      }
+      @keyframes pulse {
+        70% {
+          box-shadow: 0 0 0 9px #0b7a2a00;
+        }
+        100% {
+          box-shadow: 0 0 0 0 #0b7a2a00;
+        }
+      }
+      .card {
+        animation: none;
+      }
+      .card.in {
+        animation: pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+      }
+      @keyframes pop {
+        from {
+          transform: translateY(16px) scale(0.95) rotate(-1.5deg);
+          opacity: 0;
+        }
+      }
+      .card.bye {
+        animation: bye 0.22s ease-in forwards;
+      }
+      @keyframes bye {
+        to {
+          transform: translateX(-36px) scale(0.9);
+          opacity: 0;
+        }
+      }
+      @media (hover: hover) {
+        .btn:hover {
+          transform: translate(-1px, -1px);
+          box-shadow: 5px 5px 0 var(--ink);
+        }
+        .btn:active {
+          transform: translate(3px, 3px);
+          box-shadow: none;
+        }
+        .card {
+          transition:
+            transform 0.15s,
+            box-shadow 0.15s;
+        }
+        .card:hover {
+          transform: translate(-2px, -2px);
+          box-shadow: 6px 6px 0 var(--ink);
+        }
+        .chip:hover {
+          background: var(--ac);
+          color: var(--on);
+        }
+        .logo:hover {
+          animation: wig 0.5s;
+        }
+      }
+      @keyframes wig {
+        30% {
+          transform: rotate(4deg) scale(1.08);
+        }
+        60% {
+          transform: rotate(-5deg);
+        }
+      }
+      header {
+        transition: box-shadow 0.2s;
+      }
+      body.sc header {
+        box-shadow: 0 5px 0 var(--ink);
+      }
+      .search,
+      .cap input {
+        transition:
+          box-shadow 0.15s,
+          transform 0.15s;
+      }
+      .search:focus,
+      .cap input:focus {
+        outline: none;
+        transform: translate(-2px, -2px);
+        box-shadow:
+          6px 6px 0 var(--ac),
+          6px 6px 0 3px var(--ink);
+      }
+      .sb.on {
+        animation: fade 0.2s;
+      }
+      @keyframes fade {
+        from {
+          opacity: 0;
+        }
+      }
+      .sheet {
+        animation: up 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
+      .toast {
+        animation: tin 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
+      @keyframes tin {
+        from {
+          transform: translate(-50%, 30px);
+          opacity: 0;
+        }
+      }
+      .empty > div:first-child {
+        animation: fl 2.4s ease-in-out infinite;
+      }
+      @keyframes fl {
+        50% {
+          transform: translateY(-8px) rotate(6deg);
+        }
+      }
+      .thumb {
+        background-image: repeating-linear-gradient(
+          45deg,
+          #16161628 0 8px,
+          transparent 8px 16px
+        );
+      }
+      .skel {
+        background: linear-gradient(90deg, #8883 25%, #8886 50%, #8883 75%);
+        background-size: 200% 100%;
+        opacity: 1;
+        animation: shm 1.1s linear infinite;
+      }
+      @keyframes shm {
+        to {
+          background-position: -200% 0;
+        }
+      }
+      .cf {
+        position: fixed;
+        z-index: 60;
+        width: 9px;
+        height: 9px;
+        border: 2px solid #161616;
+        pointer-events: none;
+        animation: cf 0.7s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+      }
+      @keyframes cf {
+        to {
+          transform: translate(var(--x), var(--y)) rotate(var(--r));
+          opacity: 0;
+        }
+      }
+      .ok {
+        animation: okb 0.4s;
+      }
+      @keyframes okb {
+        40% {
+          transform: scale(1.1) rotate(-3deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="off" id="off">Offline: saves are queued and sync later</div>
+    <div class="ib" id="ib">
+      <span>📲 Install Stash for faster saving and the share sheet.</span
+      ><button class="btn" id="ibtn">Install</button
+      ><button class="btn" id="ix" aria-label="Dismiss">✕</button>
+    </div>
+    <header>
+      <div class="head-in">
+        <div class="row topbar">
+          <span class="logo">Stash</span><span class="sp"></span>
+          <div class="actions">
+            <button
+              class="btn"
+              id="net"
+              aria-label="Toggle connection (demo)"
+              title="Connection (demo)"
+            >
+              ● On</button
+            ><button
+              class="btn"
+              id="pal"
+              aria-label="Command palette"
+              title="Command palette (Ctrl/⌘ K)"
+            >
+              ⌘</button
+            ><button
+              class="btn"
+              id="share"
+              aria-label="Simulate share target"
+              title="Simulate share target"
+            >
+              ⇪</button
+            ><button
+              class="btn"
+              id="thm"
+              aria-label="Switch theme"
+              title="Theme: auto → light → dark"
+            >
+              ◐</button
+            ><button
+              class="btn"
+              id="set"
+              aria-label="Settings"
+              title="Settings"
+            >
+              ⚙</button
+            >
+          </div>
+        </div>
+        <input
+          id="q"
+          class="search"
+          type="search"
+          placeholder="Search everything…  ( / )"
+          autocomplete="off"
+          aria-label="Search"
+        />
+      </div>
+    </header>
+    <main id="m">
+      <aside class="side" id="side" aria-label="Filters and tags">
+        <div class="side-head">
+          <button class="btn pri side-new" id="newitem">＋ New item</button>
+          <div class="side-stat" id="stat"></div>
+        </div>
+        <div class="chips" id="chips"></div>
+        <div class="side-foot">
+          <button class="btn" onclick="help()">? Shortcuts</button>
+          <button class="btn" onclick="settings()">⚙ Settings</button>
+        </div>
+      </aside>
+      <div class="content">
+        <div class="cap" id="cp">
+          <div class="cap-hint">
+            <b>Quick capture</b>
+            <span class="mut">Paste anywhere · drop files · <kbd>N</kbd></span>
+          </div>
+          <form id="f">
+            <input
+              id="in"
+              placeholder="Paste a link, type a note, drop an image…"
+              autocomplete="off"
+              enterkeyhint="send"
+            /><button
+              class="btn"
+              type="button"
+              id="img"
+              aria-label="Add image"
+              title="Add image"
+            >
+              🖼</button
+            ><button class="btn pri" type="submit">Save</button>
+          </form>
+        </div>
+        <div class="cap" id="bulk" style="display: none">
+          <div class="row bulk-row">
+            <b id="bn"></b><span class="sp"></span
+            ><button
+              class="btn"
+              data-b="pin"
+              aria-label="Pin selected"
+              title="Pin"
+            >
+              ★</button
+            ><button
+              class="btn"
+              data-b="arch"
+              aria-label="Archive selected"
+              title="Archive"
+            >
+              ▣</button
+            ><button
+              class="btn"
+              data-b="tag"
+              aria-label="Tag selected"
+              title="Add tag"
+            >
+              #</button
+            ><button
+              class="btn"
+              data-b="del"
+              aria-label="Delete selected"
+              title="Delete"
+            >
+              ✕</button
+            ><button class="btn pri" data-b="done">Done</button>
+          </div>
+        </div>
+        <div id="hd"></div>
+        <div id="out"></div>
+      </div>
+    </main>
+    <input type="file" id="file" accept="image/*" hidden />
+    <div class="sb" id="sb"><div class="sheet" id="sh"></div></div>
+    <div class="ctx" id="ctx" role="menu" aria-label="Item actions"></div>
+    <div class="drop" id="drop"><div>Drop to stash</div></div>
+    <div id="tw"></div>
+    <script>
+      const $ = (s) => document.querySelector(s),
+        e = (s) =>
+          String(s ?? "").replace(
+            /[&<>"]/g,
+            (c) =>
+              ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
+          );
+      const K = "stash-mock-2",
+        P = ["#ffd93d", "#ff7eb6", "#74c0fc", "#8ce99a", "#ffa94d"],
+        D = {
+          theme: "light",
+          ac: 0,
+          grid: false,
+          img: true,
+          off: false,
+          sort: "new",
+        },
+        H = 36e5;
+      let S = { items: [], set: { ...D } },
+        F = "all",
+        TG = null,
+        Q = "",
+        tt,
+        SEL = null,
+        CL = [],
+        ANI = new Set();
+      try {
+        const d = JSON.parse(localStorage.getItem(K));
+        if (d && d.items) S = { items: d.items, set: { ...D, ...d.set } };
+      } catch {}
+      const save = () => {
+        try {
+          localStorage.setItem(K, JSON.stringify(S));
+        } catch {}
+      };
+      const uid = () => Math.random().toString(36).slice(2),
+        host = (u) => {
+          try {
+            return new URL(u).hostname.replace(/^www\./, "");
+          } catch {
+            return u;
+          }
+        };
+      const col = (s) =>
+        P[[...String(s)].reduce((a, c) => a + c.charCodeAt(0), 0) % 5];
+      const isUrl = (s) =>
+        !/\s/.test(s) &&
+        /^(https?:\/\/)?([\w-]+\.)+[a-z]{2,}(\/\S*)?$/i.test(s);
+      const nice = (u) => {
+        try {
+          const p = new URL(u).pathname.split("/").filter(Boolean).pop();
+          return p
+            ? decodeURIComponent(p)
+                .replace(/[-_]+/g, " ")
+                .replace(/^./, (c) => c.toUpperCase())
+            : host(u);
+        } catch {
+          return u;
+        }
+      };
+      const sv =
+        "data:image/svg+xml," +
+        encodeURIComponent(
+          '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="360"><rect width="600" height="360" fill="#74c0fc"/><circle cx="460" cy="110" r="60" fill="#ffd93d" stroke="#161616" stroke-width="6"/><path d="M0 360 180 160 300 280 400 200 600 360Z" fill="#8ce99a" stroke="#161616" stroke-width="6"/></svg>',
+        );
+      const seed = () => {
+        const m = (h, o) => ({
+          id: uid(),
+          tags: [],
+          pinned: false,
+          archived: false,
+          t: Date.now() - h * H,
+          read: true,
+          ...o,
+        });
+        S.items = [
+          m(0.5, {
+            type: "link",
+            url: "https://nextjs.org/docs/app/getting-started",
+            site: "nextjs.org",
+            title: "Getting started: App Router docs",
+            tags: ["dev"],
+            pinned: true,
+          }),
+          m(2, {
+            type: "text",
+            text: "Packing list: charger, passport, earphones, two notebooks, sunscreen",
+            tags: ["travel"],
+            pinned: true,
+          }),
+          m(5, {
+            type: "link",
+            url: "https://www.youtube.com/watch?v=neobrutalism",
+            site: "youtube.com",
+            title: "Neobrutalism in UI design, explained",
+            tags: ["design"],
+            read: false,
+          }),
+          m(9, {
+            type: "image",
+            img: sv,
+            text: "Moodboard idea: hills and sun",
+            tags: ["design"],
+          }),
+          m(27, {
+            type: "link",
+            url: "https://docs.convex.dev/quickstart",
+            site: "docs.convex.dev",
+            title: "Convex quickstart",
+            tags: ["dev"],
+            read: false,
+          }),
+          m(30, {
+            type: "text",
+            text: "Idea: a tiny CLI that pipes anything from the terminal straight into Stash.",
+            tags: ["ideas"],
+          }),
+          m(55, {
+            type: "link",
+            url: "https://css-tricks.com/snippets/css/complete-guide-grid/",
+            site: "css-tricks.com",
+            title: "A complete guide to CSS Grid",
+            tags: ["dev", "css"],
+          }),
+          m(70, {
+            type: "text",
+            text: "Weekend list\n- [x] book tickets\n- [ ] pack bag\n- [ ] charge power bank",
+            tags: ["travel"],
+          }),
+          m(80, {
+            type: "text",
+            text: "Old note, already read. Lives in the archive.",
+            archived: true,
+          }),
+          m(100, {
+            type: "text",
+            text: "Deleted note you can still restore.",
+            trashed: Date.now(),
+          }),
+        ];
+      };
+      if (!S.items.length) seed();
+      if (!S.set.lt) {
+        S.set.theme = "light";
+        S.set.lt = 1;
+        save();
+      }
+      const FL = [
+        ["all", "All"],
+        ["unread", "Unread"],
+        ["link", "Links"],
+        ["text", "Notes"],
+        ["image", "Images"],
+        ["pinned", "★ Pinned"],
+        ["archived", "Archived"],
+        ["trash", "Trash"],
+      ];
+      const cnt = (f) =>
+        S.items.filter((i) =>
+          f === "trash"
+            ? i.trashed
+            : !i.trashed &&
+              (f === "archived"
+                ? i.archived
+                : !i.archived &&
+                  (f === "all" ||
+                    (f === "pinned"
+                      ? i.pinned
+                      : f === "unread"
+                        ? i.read === false
+                        : i.type === f))),
+        ).length;
+      const tags = () =>
+        [
+          ...new Set(
+            S.items
+              .filter((i) => !i.archived && !i.trashed)
+              .flatMap((i) => i.tags),
+          ),
+        ].sort();
+      const dayL = (t) => {
+        const d = new Date(t).toDateString();
+        return d === new Date().toDateString()
+          ? "Today"
+          : d === new Date(Date.now() - 864e5).toDateString()
+            ? "Yesterday"
+            : new Date(t).toLocaleDateString(undefined, {
+                weekday: "short",
+                day: "numeric",
+                month: "short",
+              });
+      };
+      const ago = (t) => {
+        const m = (Date.now() - t) / 6e4;
+        return m < 1
+          ? "now"
+          : m < 60
+            ? Math.floor(m) + "m"
+            : m < 1440
+              ? Math.floor(m / 60) + "h"
+              : Math.floor(m / 1440) + "d";
+      };
+      const hl = (s) => {
+        let x = e(s);
+        Q.split(/\s+/)
+          .filter(Boolean)
+          .forEach((w) => {
+            x = x.replace(
+              new RegExp(
+                "(" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")",
+                "gi",
+              ),
+              "<mark>$1</mark>",
+            );
+          });
+        return x;
+      };
+      function vis() {
+        return S.items
+          .filter((i) => {
+            if (!!i.trashed !== (F === "trash")) return false;
+            if (F !== "trash" && !!i.archived !== (F === "archived"))
+              return false;
+            if (F === "unread" && i.read !== false) return false;
+            if (F === "pinned" && !i.pinned) return false;
+            if (["link", "text", "image"].includes(F) && i.type !== F)
+              return false;
+            if (TG && !i.tags.includes(TG)) return false;
+            if (Q) {
+              const h = [i.text, i.title, i.url, i.site, i.tags.join(" ")]
+                .join(" ")
+                .toLowerCase();
+              return Q.toLowerCase()
+                .split(/\s+/)
+                .every((w) => h.includes(w));
+            }
+            return true;
+          })
+          .sort(
+            (a, b) =>
+              b.pinned - a.pinned ||
+              (S.set.sort === "old"
+                ? a.t - b.t
+                : S.set.sort === "az"
+                  ? (a.title || a.text || "").localeCompare(
+                      b.title || b.text || "",
+                    )
+                  : b.t - a.t),
+          );
+      }
+      function card(i, n) {
+        const bc = { link: "#74c0fc", text: "#8ce99a", image: "#ff7eb6" }[
+          i.type
+        ];
+        let b = "";
+        if (i.type === "link")
+          b =
+            `<div class="thumb" style="background-color:${col(i.site)}">${e((i.site || "?")[0].toUpperCase())}</div>` +
+            (i.loading
+              ? `<div class="skel"></div><div class="skel" style="width:60%"></div>`
+              : `<div class="ttl">${hl(i.title)}</div>`) +
+            `<div class="dom">${hl(i.site)}</div>` +
+            (i.text ? `<div class="txt">${hl(i.text)}</div>` : "");
+        else if (i.type === "image")
+          b =
+            `<img src="${i.img}" alt="${e(i.text || "Saved image")}" loading="lazy">` +
+            (i.text ? `<div>${hl(i.text)}</div>` : "");
+        else b = `<div class="txt">${hl(i.text)}</div>`;
+        const A = (k, s, l) =>
+          `<button class="btn" data-a="${k}" title="${l}" aria-label="${l}">${s}</button>`;
+        return `<article class="card${i.pinned ? " pin" : ""}${i.read === false ? " unread" : ""}${SEL && SEL.has(i.id) ? " sel" : ""}${ANI.has(i.id) ? " in" : ""}" ${ANI.has(i.id) ? `style="animation-delay:${Math.min(n, 8) * 55}ms" ` : ""}data-id="${i.id}" tabindex="0" aria-label="${e((i.title || i.text || i.site || "Saved item").slice(0, 90))}"><div class="row">${SEL ? `<span class="badge" style="background:${SEL.has(i.id) ? "var(--ac)" : "var(--card)"}">${SEL.has(i.id) ? "✔" : "○"}</span>` : ""}<span class="badge" style="background:${bc}">${i.type === "text" ? "note" : i.type}</span>${i.pending ? `<span class="badge" style="background:#ffa94d">⏳ queued</span>` : ""}<span class="sp"></span><span class="mut">${ago(i.t)}</span></div>${b}${i.tags.length ? `<div class="tags">${i.tags.map((t) => `<span class="tag" data-t="${e(t)}">#${e(t)}</span>`).join("")}</div>` : ""}${SEL ? "" : i.trashed ? `<div class="acts">${A("restore", "↺", "Restore")}${A("purge", "✕", "Delete forever")}</div>` : `<div class="acts">${A("copy", "⧉", "Copy")}${i.type === "link" ? A("open", "↗", "Open") : ""}${A("read", i.read === false ? "✓" : "○", i.read === false ? "Mark read" : "Mark unread")}${A("pin", i.pinned ? "★" : "☆", i.pinned ? "Unpin" : "Pin")}${A("arch", "▣", i.archived ? "Restore" : "Archive")}${A("edit", "✎", "Edit")}${A("del", "✕", "Delete")}</div>`}</article>`;
+      }
+      function render() {
+        const L = vis(),
+          g = {};
+        L.forEach((i) => {
+          const k = i.pinned
+            ? "★ Pinned"
+            : S.set.sort === "az"
+              ? "A to Z"
+              : dayL(i.t);
+          (g[k] = g[k] || []).push(i);
+        });
+        const TAGS = tags(),
+          chipBox = $("#chips"),
+          csl = chipBox.scrollLeft,
+          cst = chipBox.scrollTop;
+        $("#chips").innerHTML =
+          `<button class="chip selchip${SEL ? " on" : ""}" data-sel="1">☑ Select</button>` +
+          `<div class="grp">Library</div>` +
+          FL.map(
+            ([f, l]) =>
+              `<button class="chip${F === f && !TG ? " on" : ""}" data-f="${f}"><span>${l}</span><span class="n">${cnt(f)}</span></button>`,
+          ).join("") +
+          (TAGS.length
+            ? `<div class="grp">Tags</div><div class="taglist">` +
+              TAGS.map(
+                (t) =>
+                  `<button class="chip${TG === t ? " on" : ""}" data-tc="${e(t)}">#${e(t)}</button>`,
+              ).join("") +
+              `</div>`
+            : "");
+        chipBox.scrollLeft = csl;
+        chipBox.scrollTop = cst;
+        const live = S.items.filter((i) => !i.trashed && !i.archived);
+        $("#stat").textContent = `${live.length} saved · ${live.filter((i) => i.read === false).length} unread`;
+        $("#cp").style.display = SEL ? "none" : "";
+        $("#bulk").style.display = SEL ? "block" : "none";
+        $("#bn").textContent = SEL ? SEL.size + " selected" : "";
+        $("#hd").innerHTML = pre(L);
+        setTimeout(() => ANI.clear());
+        $("#out").innerHTML = L.length
+          ? Object.entries(g)
+              .map(
+                ([k, a]) =>
+                  `<div class="day">${k}</div><div class="list">${a.map(card).join("")}</div>`,
+              )
+              .join("")
+          : `<div class="empty"><div style="font-size:42px">${Q ? "🔍" : "📭"}</div><b>${Q ? "Nothing matches “" + e(Q) + "”" : "Nothing here yet"}</b><p class="mut">${Q ? "Try fewer words or clear the filters." : "Paste a link or type a note below to save your first item."}</p></div>`;
+      }
+      function add(o) {
+        const it = {
+          id: uid(),
+          tags: [],
+          pinned: false,
+          archived: false,
+          t: Date.now(),
+          pending: S.set.off,
+          read: false,
+          ...o,
+        };
+        if (it.type === "link") {
+          if (it.pending) it.title = it.title || nice(it.url);
+          else meta(it);
+        }
+        S.items.unshift(it);
+        ANI.add(it.id);
+        save();
+        render();
+      }
+      function meta(it) {
+        it.loading = true;
+        setTimeout(() => {
+          it.loading = false;
+          it.title = it.title || nice(it.url);
+          save();
+          render();
+        }, 1100);
+      }
+      function cap(t, msg) {
+        t = (t || "").trim();
+        if (!t) return;
+        if (isUrl(t)) {
+          const url = /^https?:/i.test(t) ? t : "https://" + t,
+            d = S.items.find((i) => i.url === url);
+          if (d) {
+            d.t = Date.now();
+            d.archived = false;
+            delete d.trashed;
+            save();
+            render();
+            return toast("Already saved, moved to top");
+          }
+          add({ type: "link", url, site: host(url) });
+        } else add({ type: "text", text: t });
+        toast(msg || (S.set.off ? "Queued offline ⏳" : "Saved ✓"));
+      }
+      async function pic(f) {
+        if (!S.set.img) return toast("Image storage is off (see Settings)");
+        try {
+          const b = await createImageBitmap(f),
+            r = Math.min(1, 1200 / Math.max(b.width, b.height)),
+            c = document.createElement("canvas");
+          c.width = Math.round(b.width * r);
+          c.height = Math.round(b.height * r);
+          c.getContext("2d").drawImage(b, 0, 0, c.width, c.height);
+          add({ type: "image", img: c.toDataURL("image/webp", 0.8), text: "" });
+          toast("Image saved as WebP ✓");
+        } catch {
+          toast("Couldn’t read that image");
+        }
+      }
+      function toast(m, l, fn) {
+        clearTimeout(tt);
+        const w = $("#tw");
+        w.innerHTML = `<div class="toast" role="status"><span>${e(m)}</span>${l ? `<button>${l}</button>` : ""}</div>`;
+        if (l)
+          w.querySelector("button").onclick = () => {
+            fn();
+            w.innerHTML = "";
+          };
+        tt = setTimeout(() => (w.innerHTML = ""), l ? 5000 : 2200);
+      }
+      const sheet = (h, cls) => {
+          $("#sh").innerHTML =
+            `<div class="sheet-x"><button class="btn x" onclick="shut()" aria-label="Close">✕</button></div>` +
+            h;
+          $("#sb").className = "sb on" + (cls ? " " + cls : "");
+        },
+        shut = () => ($("#sb").className = "sb"),
+        drawer = (h) => sheet(h, "drawer");
+      $("#sb").onclick = (ev) => {
+        if (ev.target.id === "sb") shut();
+      };
+      function copy(i) {
+        try {
+          if (i.type === "image")
+            return fetch(i.img)
+              .then((r) => r.blob())
+              .then((b) =>
+                navigator.clipboard.write([new ClipboardItem({ [b.type]: b })]),
+              )
+              .then(
+                () => toast("Image copied ⧉"),
+                () => toast("Image copy blocked here"),
+              );
+          navigator.clipboard
+            .writeText(i.type === "link" ? i.url : i.text)
+            .then(
+              () => toast("Copied ⧉"),
+              () => toast("Copy blocked in this preview"),
+            );
+        } catch {
+          toast("Copy blocked in this preview");
+        }
+      }
+      function del(i) {
+        gone(i, () => {
+          i.trashed = Date.now();
+          save();
+          render();
+          toast("Moved to trash", "Undo", () => {
+            delete i.trashed;
+            ANI.add(i.id);
+            save();
+            render();
+          });
+        });
+      }
+      function edit(i) {
+        sheet(
+          `<h2>Edit ${i.type === "text" ? "note" : i.type}</h2>${i.type === "link" ? `<label>Title</label><input class="fld" id="e1" value="${e(i.title)}">` : ""}<label>${i.type === "text" ? "Text" : "Note"}</label><textarea class="fld" id="e2" rows="4">${e(i.text)}</textarea><label>Tags (comma separated)</label><input class="fld" id="e3" value="${e(i.tags.join(", "))}"><div class="row"><button class="btn" onclick="shut()">Cancel</button><span class="sp"></span><button class="btn pri" onclick="upd('${i.id}')">Save changes</button></div>`,
+        );
+      }
+      function upd(id) {
+        const i = S.items.find((x) => x.id === id);
+        if ($("#e1")) i.title = $("#e1").value;
+        i.text = $("#e2").value;
+        i.tags = [
+          ...new Set(
+            $("#e3")
+              .value.split(",")
+              .map((s) => s.trim().toLowerCase().replace(/^#/, ""))
+              .filter(Boolean),
+          ),
+        ];
+        save();
+        render();
+        shut();
+        toast("Changes saved ✓");
+      }
+      function act(k, i) {
+        if (!i) return;
+        if (k === "copy") copy(i);
+        else if (k === "open") {
+          i.read = true;
+          save();
+          render();
+          window.open(i.url, "_blank", "noopener");
+        } else if (k === "read") {
+          i.read = i.read === false;
+          save();
+          render();
+        } else if (k === "restore") {
+          delete i.trashed;
+          save();
+          render();
+          toast("Restored");
+        } else if (k === "purge") {
+          S.items.splice(S.items.indexOf(i), 1);
+          save();
+          render();
+        } else if (k === "pin") {
+          i.pinned = !i.pinned;
+          ANI.add(i.id);
+          save();
+          render();
+        } else if (k === "arch") {
+          gone(i, () => {
+            i.archived = !i.archived;
+            save();
+            render();
+            toast(i.archived ? "Archived" : "Restored");
+          });
+        } else if (k === "edit") edit(i);
+        else del(i);
+      }
+      $("#out").onclick = (ev) => {
+        const c = ev.target.closest(".card");
+        if (!c) return;
+        const i = S.items.find((x) => x.id === c.dataset.id);
+        if (!i) return;
+        const a = ev.target.closest("[data-a]"),
+          t = ev.target.closest("[data-t]");
+        if (SEL) {
+          SEL.has(i.id) ? SEL.delete(i.id) : SEL.add(i.id);
+          return render();
+        }
+        if (t) {
+          TG = TG === t.dataset.t ? null : t.dataset.t;
+          return render();
+        }
+        if (ev.target.matches("img"))
+          return sheet(
+            `<img src="${i.img}" alt="${e(i.text)}" style="width:100%;border:3px solid var(--ink);border-radius:10px"><p>${e(i.text)}</p><button class="btn pri" onclick="shut()">Close</button>`,
+            "drawer",
+          );
+        if (!a) {
+          if (ev.shiftKey || ev.metaKey || ev.ctrlKey) {
+            SEL = new Set([i.id]);
+            return render();
+          }
+          return detail(i);
+        }
+        act(a.dataset.a, i);
+      };
+      $("#chips").onclick = (ev) => {
+        if (ev.target.closest("[data-sel]")) {
+          SEL = SEL ? null : new Set();
+          return render();
+        }
+        const f = ev.target.closest("[data-f]"),
+          t = ev.target.closest("[data-tc]");
+        if (f) {
+          F = f.dataset.f;
+          TG = null;
+        } else if (t) TG = TG === t.dataset.tc ? null : t.dataset.tc;
+        else return;
+        render();
+      };
+      function apply() {
+        const r = document.documentElement,
+          s = S.set;
+        s.theme === "auto"
+          ? r.removeAttribute("data-theme")
+          : (r.dataset.theme = s.theme);
+        r.style.setProperty("--ac", P[s.ac]);
+        $("#m").classList.toggle("grid", s.grid);
+        $("#off").style.display = s.off ? "block" : "none";
+        $("#ib").style.display = s.seen && !s.ib ? "flex" : "none";
+        $("#net").className = "btn net " + (s.off ? "offl" : "onl");
+        $("#net").innerHTML = '<span class="dot"></span>';
+      }
+      function setOff(v) {
+        S.set.off = v;
+        if (!v) {
+          const p = S.items.filter((i) => i.pending);
+          p.forEach((i) => {
+            i.pending = false;
+            if (i.type === "link") {
+              i.title = "";
+              meta(i);
+            }
+          });
+          if (p.length)
+            toast(
+              `Synced ${p.length} queued ${p.length > 1 ? "saves" : "save"} ✓`,
+            );
+        }
+        apply();
+        save();
+        render();
+      }
+      function cfg(k, v) {
+        if (k === "off") setOff(v);
+        else {
+          S.set[k] = v;
+          apply();
+          save();
+          render();
+        }
+        settings();
+      }
+      function exp() {
+        try {
+          navigator.clipboard
+            .writeText(
+              JSON.stringify(
+                S.items.map(({ img, ...r }) => r),
+                null,
+                1,
+              ),
+            )
+            .then(
+              () => toast("Export copied ⧉"),
+              () => toast("Copy blocked in this preview"),
+            );
+        } catch {
+          toast("Copy blocked in this preview");
+        }
+      }
+      function settings() {
+        const s = S.set,
+          b = (k, v, l) =>
+            `<button class="btn${s[k] === v ? " pri" : ""}" onclick="cfg('${k}',${JSON.stringify(v).replace(/"/g, "&quot;")})">${l}</button>`;
+        sheet(`<h2>Settings</h2><div class="tog">Theme<span class="row">${b("theme", "auto", "Auto")}${b("theme", "light", "Light")}${b("theme", "dark", "Dark")}</span></div>
+<div class="tog">Accent<span class="row">${P.map((c, i) => `<button class="btn" style="background:${c};width:32px;height:32px;padding:0;${s.ac === i ? "outline:3px solid var(--ink);outline-offset:2px" : ""}" onclick="cfg('ac',${i})" aria-label="Accent ${i + 1}"></button>`).join("")}</span></div>
+<div class="tog">Density<span class="row">${b("grid", false, "Comfortable")}${b("grid", true, "Compact")}</span></div>
+<div class="tog">Sort<span class="row">${b("sort", "new", "New")}${b("sort", "old", "Old")}${b("sort", "az", "A–Z")}</span></div>
+<div class="tog">Image storage<span class="row">${b("img", true, "On")}${b("img", false, "Off")}</span></div>
+<div class="tog">Connection (demo)<span class="row">${b("off", false, "Online")}${b("off", true, "Offline")}</span></div>
+<p class="mut">Share target in the real PWA manifest:</p><pre>{
+ "name": "Stash", "display": "standalone",
+ "share_target": {
+  "action": "/share", "method": "POST",
+  "enctype": "multipart/form-data",
+  "params": { "title": "title", "text": "text", "url": "url",
+   "files": [{ "name": "media", "accept": ["image/*"] }] }
+ }
+}</pre><div class="row" style="flex-wrap:wrap"><button class="btn" onclick="shut();pal()">⌘ Commands</button><button class="btn" onclick="exp()">Copy export</button><button class="btn" onclick="seed();save();render();shut()">Reset demo</button><span class="sp"></span><button class="btn pri" onclick="shut()">Done</button></div>`);
+      }
+      function shareSim() {
+        sheet(
+          `<h2>Share to Stash</h2><p class="mut">This simulates Android’s share sheet. Pick what another app shares:</p><div class="row" style="flex-wrap:wrap"><button class="btn" onclick="sh1(0)">🔗 A link</button><button class="btn" onclick="sh1(1)">📝 Some text</button><button class="btn" onclick="sh1(2)">🖼 An image</button></div><p class="mut">The real share target works on Android Chrome once the PWA is installed. iOS Safari doesn’t support it yet.</p><button class="btn pri" onclick="shut()">Close</button>`,
+        );
+      }
+      function sh1(n) {
+        shut();
+        const m = "Received from share sheet ✓";
+        n === 0
+          ? cap("https://web.dev/articles/storage-for-the-web", m)
+          : n === 1
+            ? cap("Shared note: call the plumber on Monday", m)
+            : (add({ type: "image", img: sv, text: "Shared image" }), toast(m));
+      }
+      function help() {
+        sheet(
+          `<h2>Shortcuts</h2><div class="tog">Search<b>/</b></div><div class="tog">New item<b>N</b></div><div class="tog">Save pasted text, links or images<b>Ctrl/⌘ V anywhere</b></div><div class="tog">Move between items<b>J / K</b></div><div class="tog">Open focused item<b>Enter</b></div><div class="tog">Pin, archive, edit focused<b>P / A / E</b></div><div class="tog">Card actions<b>Right-click</b></div><div class="tog">Close or clear<b>Esc</b></div><div class="tog">Command palette<b>Ctrl/⌘ K</b></div><div class="tog">Swipe a card (touch)<b>→ pin, ← archive</b></div><div class="tog">This help<b>?</b></div><p><button class="btn pri" onclick="shut()">Got it</button></p>`,
+        );
+      }
+      $("#f").onsubmit = (ev) => {
+        ev.preventDefault();
+        if ($("#in").value.trim())
+          burst(ev.submitter || $("#f button[type=submit]"));
+        cap($("#in").value);
+        $("#in").value = "";
+      };
+      $("#img").onclick = () => $("#file").click();
+      $("#file").onchange = (ev) => {
+        [...ev.target.files].forEach(pic);
+        ev.target.value = "";
+      };
+      $("#q").oninput = (ev) => {
+        Q = ev.target.value.trim();
+        render();
+      };
+      $("#newitem").onclick = newItem;
+      $("#net").onclick = () => setOff(!S.set.off);
+      $("#share").onclick = shareSim;
+      $("#set").onclick = settings;
+      $("#thm").onclick = () => {
+        const o = ["auto", "light", "dark"];
+        S.set.theme = o[(o.indexOf(S.set.theme) + 1) % 3];
+        apply();
+        save();
+        toast("Theme: " + S.set.theme);
+      };
+      addEventListener("paste", (ev) => {
+        if (ev.target.closest?.("input,textarea")) return;
+        const f = [...ev.clipboardData.files].find((x) =>
+          x.type.startsWith("image/"),
+        );
+        if (f) return pic(f);
+        cap(ev.clipboardData.getData("text"));
+      });
+      let DRAG = 0;
+      addEventListener("dragenter", (ev) => {
+        if (
+          ![...ev.dataTransfer.types].some(
+            (t) => t === "Files" || t === "text/plain",
+          )
+        )
+          return;
+        DRAG++;
+        $("#drop").classList.add("on");
+      });
+      addEventListener("dragleave", () => {
+        DRAG = Math.max(0, DRAG - 1);
+        if (!DRAG) $("#drop").classList.remove("on");
+      });
+      addEventListener("dragend", () => {
+        DRAG = 0;
+        $("#drop").classList.remove("on");
+      });
+      addEventListener("dragover", (ev) => ev.preventDefault());
+      addEventListener("drop", (ev) => {
+        ev.preventDefault();
+        DRAG = 0;
+        $("#drop").classList.remove("on");
+        const d = ev.dataTransfer,
+          f = [...d.files].filter((x) => x.type.startsWith("image/"));
+        f.length ? f.forEach(pic) : cap(d.getData("text"));
+      });
+      let CUR = null,
+        CTXI = null;
+      const RM = matchMedia("(prefers-reduced-motion: reduce)");
+      function focusCard(dir) {
+        const cards = [...document.querySelectorAll("#out .card")];
+        if (!cards.length) return;
+        let n = cards.findIndex((c) => c.dataset.id === CUR);
+        if (n < 0) n = dir > 0 ? -1 : 0;
+        n = Math.max(0, Math.min(cards.length - 1, n + dir));
+        const c = cards[n];
+        CUR = c.dataset.id;
+        c.focus({ preventScroll: true });
+        c.scrollIntoView({
+          block: "nearest",
+          behavior: RM.matches ? "auto" : "smooth",
+        });
+      }
+      function newItem() {
+        if (SEL) {
+          SEL = null;
+          render();
+        }
+        const el = $("#in");
+        el.focus({ preventScroll: true });
+        if (innerWidth >= 900)
+          el.scrollIntoView({
+            block: "nearest",
+            behavior: RM.matches ? "auto" : "smooth",
+          });
+      }
+      $("#out").addEventListener("focusin", (ev) => {
+        const c = ev.target.closest(".card");
+        if (c) CUR = c.dataset.id;
+      });
+      $("#out").addEventListener("keydown", (ev) => {
+        const c = ev.target.closest(".card");
+        if (!c || ev.target.closest("button, a, input, textarea")) return;
+        const i = S.items.find((x) => x.id === c.dataset.id);
+        if (!i) return;
+        if (ev.key === "Enter") {
+          ev.preventDefault();
+          detail(i);
+        } else if (ev.key === " ") {
+          ev.preventDefault();
+          if (!SEL) SEL = new Set();
+          SEL.has(i.id) ? SEL.delete(i.id) : SEL.add(i.id);
+          render();
+        } else if (ev.key === "p") act("pin", i);
+        else if (ev.key === "a") act("arch", i);
+        else if (ev.key === "e") edit(i);
+        else if (ev.key === "Delete" || ev.key === "Backspace") {
+          ev.preventDefault();
+          act("del", i);
+        }
+      });
+      function closeCtx() {
+        $("#ctx").className = "ctx";
+        CTXI = null;
+      }
+      function openCtx(ev, i) {
+        CTXI = i;
+        const rows = i.trashed
+          ? [
+              ["restore", "↺", "Restore"],
+              ["purge", "✕", "Delete forever"],
+            ]
+          : [
+              ["copy", "⧉", "Copy"],
+              ...(i.type === "link"
+                ? [["open", "↗", "Open link", "↵"]]
+                : []),
+              [
+                "read",
+                i.read === false ? "✓" : "○",
+                i.read === false ? "Mark read" : "Mark unread",
+              ],
+              ["pin", i.pinned ? "★" : "☆", i.pinned ? "Unpin" : "Pin", "P"],
+              ["arch", "▣", i.archived ? "Restore" : "Archive", "A"],
+              ["edit", "✎", "Edit", "E"],
+              ["del", "✕", "Delete", "⌫"],
+            ];
+        $("#ctx").innerHTML =
+          rows
+            .map(
+              ([k, s, l, key]) =>
+                `<button data-k="${k}" role="menuitem"><span>${s}</span><span>${l}</span>${key ? `<span class="key">${key}</span>` : ""}</button>`,
+            )
+            .join("") +
+          `<div class="sep"></div><button data-k="select" role="menuitem"><span>☑</span><span>Select</span><span class="key">⇧</span></button>`;
+        const m = $("#ctx");
+        m.classList.add("on");
+        m.style.left =
+          Math.min(ev.clientX, innerWidth - m.offsetWidth - 8) + "px";
+        m.style.top =
+          Math.min(ev.clientY, innerHeight - m.offsetHeight - 8) + "px";
+      }
+      $("#out").addEventListener("contextmenu", (ev) => {
+        if (!matchMedia("(hover: hover)").matches) return;
+        const c = ev.target.closest(".card");
+        if (!c) return;
+        ev.preventDefault();
+        const i = S.items.find((x) => x.id === c.dataset.id);
+        if (i) openCtx(ev, i);
+      });
+      $("#ctx").onclick = (ev) => {
+        const b = ev.target.closest("[data-k]");
+        if (!b) return;
+        const i = CTXI,
+          k = b.dataset.k;
+        closeCtx();
+        if (!i) return;
+        if (k === "select") {
+          SEL = new Set([i.id]);
+          return render();
+        }
+        act(k, i);
+      };
+      addEventListener(
+        "click",
+        (ev) => {
+          if (!ev.target.closest("#ctx")) closeCtx();
+        },
+        true,
+      );
+      addEventListener("scroll", closeCtx, { passive: true });
+      addEventListener("keydown", (ev) => {
+        if ((ev.metaKey || ev.ctrlKey) && ev.key === "k") {
+          ev.preventDefault();
+          return pal();
+        }
+        if (ev.key === "Escape") {
+          if ($("#sb").classList.contains("on")) return shut();
+          if ($("#ctx").classList.contains("on")) return closeCtx();
+          if (SEL) {
+            SEL = null;
+            render();
+            return;
+          }
+          if (Q) {
+            Q = "";
+            $("#q").value = "";
+            render();
+            return;
+          }
+          document.activeElement.blur();
+          return;
+        }
+        if (ev.target.closest?.("input,textarea") || ev.metaKey || ev.ctrlKey)
+          return;
+        if ($("#sb").classList.contains("on")) return;
+        if (ev.key === "/") {
+          ev.preventDefault();
+          $("#q").focus();
+        } else if (ev.key === "n") {
+          ev.preventDefault();
+          newItem();
+        } else if (ev.key === "j") {
+          ev.preventDefault();
+          focusCard(1);
+        } else if (ev.key === "k") {
+          ev.preventDefault();
+          focusCard(-1);
+        } else if (ev.key === "?") help();
+      });
+      const RD = {},
+        cfg0 = (k, v) => {
+          S.set[k] = v;
+          save();
+          render();
+        };
+      function pre(L) {
+        if (F === "trash" && L.length)
+          return `<div class="row" style="margin:6px 0"><span class="mut">Trash is emptied after 30 days (demo).</span><span class="sp"></span><button class="btn" onclick="emptyT()">Empty trash</button></div>`;
+        if (F !== "all" || Q || TG || SEL || RD.x) return "";
+        const a = S.items.filter(
+          (i) => !i.trashed && !i.archived && Date.now() - i.t > 864e5,
+        );
+        if (!a.length) return "";
+        const i = a[Math.floor(Date.now() / 864e5) % a.length];
+        return `<div class="card" style="background:var(--ac);color:var(--on);margin-bottom:6px;transform:rotate(-1deg)"><div class="mut" style="color:inherit">From your stash, saved ${ago(i.t)} ago</div><div class="ttl">${e(i.title || (i.text || "").slice(0, 70))}</div><div class="row"><button class="btn" onclick="detail(S.items.find(x=>x.id==='${i.id}'))">Open</button><button class="btn" onclick="RD.x=1;render()">Dismiss</button></div></div>`;
+      }
+      function emptyT() {
+        S.items = S.items.filter((i) => !i.trashed);
+        save();
+        render();
+        toast("Trash emptied");
+      }
+      function detail(i) {
+        i.read = true;
+        save();
+        render();
+        const ls = (i.text || "")
+          .split("\n")
+          .map((l, n) => {
+            const m = l.match(/^- \[( |x)\] (.*)/);
+            return m
+              ? `<label class="row" style="margin:4px 0"><input type="checkbox" ${m[1] === "x" ? "checked" : ""} onchange="ck('${i.id}',${n})"><span style="${m[1] === "x" ? "text-decoration:line-through" : ""}">${e(m[2])}</span></label>`
+              : `<div>${e(l) || "&nbsp;"}</div>`;
+          })
+          .join("");
+        drawer(
+          `<div class="row"><span class="badge" style="background:#74c0fc">${i.type === "text" ? "note" : i.type}</span><span class="sp"></span><span class="mut">${new Date(i.t).toLocaleString()}</span></div>${i.type === "image" ? `<img src="${i.img}" alt="${e(i.text)}" style="width:100%;border:3px solid var(--ink);border-radius:10px;margin:8px 0">` : ""}${i.title ? `<h2>${e(i.title)}</h2>` : ""}${i.url ? `<p class="dom"><a href="${e(i.url)}" target="_blank" rel="noopener" style="color:inherit">${e(i.url)}</a></p>` : ""}<div style="margin:8px 0">${ls}</div><div class="tags">${i.tags.map((t) => `<span class="tag">#${e(t)}</span>`).join("")}</div><div class="row" style="margin-top:14px"><button class="btn" onclick="edit(S.items.find(x=>x.id==='${i.id}'))">Edit</button><span class="sp"></span><button class="btn pri" onclick="shut()">Close</button></div>`,
+        );
+      }
+      function ck(id, n) {
+        const i = S.items.find((x) => x.id === id),
+          L = i.text.split("\n");
+        L[n] = L[n].replace(/^- \[( |x)\]/, (_, c) =>
+          c === " " ? "- [x]" : "- [ ]",
+        );
+        i.text = L.join("\n");
+        save();
+        render();
+        detail(i);
+      }
+      function cmds() {
+        return [
+          ...FL.map(([f, l]) => [
+            `Go to ${l}`,
+            () => {
+              F = f;
+              TG = null;
+              render();
+            },
+          ]),
+          ...tags().map((t) => [
+            `Filter #${t}`,
+            () => {
+              TG = t;
+              render();
+            },
+          ]),
+          ["Settings", settings],
+          ["Share demo", shareSim],
+          ["Switch theme", () => $("#thm").click()],
+          [
+            "Select items",
+            () => {
+              SEL = new Set();
+              render();
+            },
+          ],
+          ["Sort: newest", () => cfg0("sort", "new")],
+          ["Sort: oldest", () => cfg0("sort", "old")],
+          ["Sort: A to Z", () => cfg0("sort", "az")],
+          ["Shortcuts", help],
+          ["Focus capture", () => $("#in").focus()],
+        ];
+      }
+      let PI = 0;
+      function pal() {
+        PI = 0;
+        sheet(
+          `<input class="fld" id="pk" placeholder="Type a command…" autocomplete="off"><div id="pl"></div>`,
+          "pal",
+        );
+        const f = () => {
+          const q = $("#pk").value.toLowerCase();
+          CL = cmds()
+            .filter((c) => c[0].toLowerCase().includes(q))
+            .slice(0, 8);
+          PI = Math.max(0, Math.min(PI, CL.length - 1));
+          $("#pl").innerHTML =
+            CL.map(
+              (c, n) =>
+                `<button class="btn${n === PI ? " on" : ""}" style="width:100%;text-align:left;margin:4px 0" data-n="${n}">${e(c[0])}</button>`,
+            ).join("") || `<p class="mut">No matching command.</p>`;
+        };
+        $("#pk").oninput = () => {
+          PI = 0;
+          f();
+        };
+        $("#pk").onkeydown = (ev) => {
+          if (ev.key === "ArrowDown") {
+            ev.preventDefault();
+            PI = Math.min(PI + 1, CL.length - 1);
+            f();
+          } else if (ev.key === "ArrowUp") {
+            ev.preventDefault();
+            PI = Math.max(PI - 1, 0);
+            f();
+          } else if (ev.key === "Enter" && CL[PI]) {
+            shut();
+            CL[PI][1]();
+          }
+        };
+        $("#pl").onclick = (ev) => {
+          const b = ev.target.closest("[data-n]");
+          if (b) {
+            const c = CL[b.dataset.n];
+            shut();
+            c[1]();
+          }
+        };
+        f();
+        $("#pk").focus();
+      }
+      $("#bulk").onclick = (ev) => {
+        const b = ev.target.closest("[data-b]");
+        if (!b) return;
+        const k = b.dataset.b,
+          L = S.items.filter((i) => SEL.has(i.id));
+        if (k === "done") {
+          SEL = null;
+          return render();
+        }
+        if (!L.length) return toast("Select some items first");
+        if (k === "tag")
+          return sheet(
+            `<h2>Add a tag to ${L.length} items</h2><input class="fld" id="bt" placeholder="Tag name"><button class="btn pri" onclick="bt()">Add tag</button>`,
+          );
+        L.forEach((i) =>
+          k === "pin"
+            ? (i.pinned = true)
+            : k === "arch"
+              ? (i.archived = true)
+              : (i.trashed = Date.now()),
+        );
+        SEL = null;
+        save();
+        render();
+        toast(`${L.length} item${L.length > 1 ? "s" : ""} updated`);
+      };
+      function bt() {
+        const t = $("#bt").value.trim().toLowerCase().replace(/^#/, "");
+        if (t)
+          S.items
+            .filter((i) => SEL.has(i.id))
+            .forEach((i) => {
+              if (!i.tags.includes(t)) i.tags.push(t);
+            });
+        SEL = null;
+        save();
+        render();
+        shut();
+      }
+      let sx, sy, sc, dx;
+      const O = $("#out");
+      O.addEventListener(
+        "touchstart",
+        (ev) => {
+          sc = ev.target.closest(".card");
+          if (!sc || SEL || ev.target.closest("button")) return (sc = null);
+          sx = ev.touches[0].clientX;
+          sy = ev.touches[0].clientY;
+          dx = 0;
+        },
+        { passive: true },
+      );
+      O.addEventListener(
+        "touchmove",
+        (ev) => {
+          if (!sc) return;
+          dx = ev.touches[0].clientX - sx;
+          if (Math.abs(ev.touches[0].clientY - sy) > Math.abs(dx)) return;
+          sc.style.transform = `translateX(${dx}px)`;
+          sc.style.background = dx > 0 ? "#ffd93d" : "#8ce99a";
+        },
+        { passive: true },
+      );
+      O.addEventListener("touchend", () => {
+        if (!sc) return;
+        const c = sc,
+          x = dx;
+        sc = null;
+        c.style.transform = c.style.background = "";
+        const i = S.items.find((v) => v.id === c.dataset.id);
+        if (!i) return;
+        if (x > 90) {
+          i.pinned = !i.pinned;
+          save();
+          render();
+          toast(i.pinned ? "Pinned ★" : "Unpinned");
+        } else if (x < -90) {
+          i.archived = !i.archived;
+          save();
+          render();
+          toast(i.archived ? "Archived" : "Restored");
+        }
+      });
+      function onb() {
+        sheet(
+          `<h2>Welcome to Stash</h2><div class="tog">📋 Paste anywhere to save instantly</div><div class="tog">👉 Swipe a card: right pins, left archives</div><div class="tog">🔎 Press / to search, Ctrl/⌘ K for commands</div><div class="tog">⇪ Share links straight from other apps</div><p><button class="btn pri" onclick="S.set.seen=1;save();apply();shut()">Start stashing</button></p>`,
+        );
+      }
+      let DP;
+      addEventListener("beforeinstallprompt", (ev) => {
+        ev.preventDefault();
+        DP = ev;
+      });
+      $("#ibtn").onclick = () =>
+        DP ? DP.prompt() : toast("Use your browser menu, then Install app");
+      $("#ix").onclick = () => {
+        S.set.ib = 1;
+        save();
+        apply();
+      };
+      $("#pal").onclick = pal;
+      function gone(i, fn) {
+        const c = document.querySelector(`[data-id="${i.id}"]`);
+        if (!c || RM.matches) return fn();
+        c.classList.add("bye");
+        setTimeout(fn, 220);
+      }
+      function burst(el) {
+        const r = el.getBoundingClientRect(),
+          C = ["#ffd93d", "#ff7eb6", "#74c0fc", "#8ce99a", "#ffa94d"];
+        for (let n = 0; n < 12; n++) {
+          const d = document.createElement("i"),
+            a = Math.random() * 6.28,
+            k = 40 + Math.random() * 50;
+          d.className = "cf";
+          d.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top}px;background:${C[n % 5]};--x:${Math.cos(a) * k}px;--y:${Math.sin(a) * k - 30}px;--r:${Math.random() * 360}deg`;
+          document.body.append(d);
+          setTimeout(() => d.remove(), 750);
+        }
+        el.classList.remove("ok");
+        void el.offsetWidth;
+        el.classList.add("ok");
+      }
+      addEventListener(
+        "scroll",
+        () => document.body.classList.toggle("sc", scrollY > 6),
+        { passive: true },
+      );
+      const PH = [
+        "Paste a link…",
+        "Type a quick note…",
+        "Drop an image…",
+        "Save anything for later…",
+      ];
+      let pi = 0;
+      setInterval(() => {
+        if (document.activeElement !== $("#in"))
+          $("#in").placeholder = PH[++pi % 4];
+      }, 3200);
+      const HDR = document.querySelector("header"),
+        syncHead = () =>
+          document.documentElement.style.setProperty(
+            "--head",
+            HDR.offsetHeight + "px",
+          );
+      if ("ResizeObserver" in window)
+        new ResizeObserver(syncHead).observe(HDR);
+      else addEventListener("resize", syncHead);
+      syncHead();
+      S.items.forEach((i) => ANI.add(i.id));
+      apply();
+      render();
+      if (!S.set.seen) onb();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,82 @@
+import type { FilterType, SortType, StashItem } from "./types";
+import { sortItems } from "./group";
+
+/** Build the denormalized searchText string stored on items. */
+export function buildSearchText(parts: {
+  text?: string;
+  title?: string;
+  description?: string;
+  url?: string;
+  siteName?: string;
+  tags?: string[];
+}): string {
+  return [
+    parts.text ?? "",
+    parts.title ?? "",
+    parts.description ?? "",
+    parts.url ?? "",
+    parts.siteName ?? "",
+    (parts.tags ?? []).join(" "),
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+/** Filter and sort items by library filter, tag, and whitespace-split search query. */
+export function filterItems(
+  items: StashItem[],
+  opts: {
+    filter: FilterType;
+    tag: string | null;
+    query: string;
+    sort: SortType;
+  },
+): StashItem[] {
+  const { filter, tag, query, sort } = opts;
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+
+  const matched = items.filter((item) => {
+    if (Boolean(item.trashedAt) !== (filter === "trash")) return false;
+    if (filter !== "trash" && item.archived !== (filter === "archived"))
+      return false;
+    if (filter === "unread" && item.read) return false;
+    if (filter === "pinned" && !item.pinned) return false;
+    if (
+      (filter === "link" || filter === "text" || filter === "image") &&
+      item.type !== filter
+    ) {
+      return false;
+    }
+    if (tag && !item.tags.includes(tag)) return false;
+    if (words.length > 0) {
+      const haystack = buildSearchText(item).toLowerCase();
+      return words.every((w) => haystack.includes(w));
+    }
+    return true;
+  });
+
+  return sortItems(matched, sort);
+}
+
+export interface HighlightSegment {
+  text: string;
+  match: boolean;
+}
+
+/** Split text into plain and matched segments for safe React <mark> rendering. */
+export function splitHighlight(text: string, query: string): HighlightSegment[] {
+  const words = query.trim().split(/\s+/).filter(Boolean);
+  if (!words.length || !text) return [{ text, match: false }];
+
+  const escaped = words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const regex = new RegExp(`(${escaped.join("|")})`, "gi");
+  const parts = text.split(regex);
+  const lowerWords = new Set(words.map((w) => w.toLowerCase()));
+
+  return parts
+    .filter((p) => p.length > 0)
+    .map((part) => ({
+      text: part,
+      match: lowerWords.has(part.toLowerCase()),
+    }));
+}

@@ -1,0 +1,378 @@
+import { useState, type KeyboardEvent, type MouseEvent } from "react";
+import { useSwipe } from "../hooks/useSwipe";
+import { timeAgo } from "../lib/group";
+import { splitHighlight } from "../lib/search";
+import { colorForString, getHostname } from "../lib/url";
+import type { StashItem } from "../lib/types";
+
+export type CardAction =
+  | "copy"
+  | "open"
+  | "read"
+  | "pin"
+  | "arch"
+  | "edit"
+  | "del"
+  | "restore"
+  | "purge";
+
+interface ItemCardProps {
+  item: StashItem;
+  index: number;
+  query: string;
+  isSelecting: boolean;
+  isSelected: boolean;
+  animateIn: boolean;
+  onToggleSelect: (id: string) => void;
+  onStartSelect: (id: string) => void;
+  onOpenDetail: (item: StashItem) => void;
+  onOpenLightbox: (item: StashItem) => void;
+  onSelectTag: (tag: string) => void;
+  onAction: (action: CardAction, item: StashItem) => void;
+  onContextMenu: (ev: MouseEvent<HTMLElement>, item: StashItem) => void;
+  onFocusCard: (id: string) => void;
+}
+
+function Highlighted({ text, query }: { text: string; query: string }) {
+  if (!query.trim()) return <>{text}</>;
+  const segments = splitHighlight(text, query);
+  return (
+    <>
+      {segments.map((seg, idx) =>
+        seg.match ? <mark key={idx}>{seg.text}</mark> : seg.text,
+      )}
+    </>
+  );
+}
+
+const BADGE_COLORS: Record<StashItem["type"], string> = {
+  link: "#74c0fc",
+  text: "#8ce99a",
+  image: "#ff7eb6",
+};
+
+/** Neobrutalist timeline card for links, notes, and images. */
+export function ItemCard({
+  item,
+  index,
+  query,
+  isSelecting,
+  isSelected,
+  animateIn,
+  onToggleSelect,
+  onStartSelect,
+  onOpenDetail,
+  onOpenLightbox,
+  onSelectTag,
+  onAction,
+  onContextMenu,
+  onFocusCard,
+}: ItemCardProps) {
+  const [thumbFailed, setThumbFailed] = useState(false);
+  const [exiting, setExiting] = useState(false);
+
+  const swipe = useSwipe({
+    disabled: isSelecting || Boolean(item.trashedAt),
+    onSwipeRight: () => onAction("pin", item),
+    onSwipeLeft: () => runWithExit("arch"),
+  });
+
+  const runWithExit = (action: "arch" | "del") => {
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      onAction(action, item);
+      return;
+    }
+    setExiting(true);
+    window.setTimeout(() => {
+      onAction(action, item);
+    }, 220);
+  };
+
+  const site = item.siteName || (item.url ? getHostname(item.url) : "");
+  const label = (item.title || item.text || site || "Saved item").slice(0, 90);
+
+  const handleCardClick = (ev: MouseEvent<HTMLElement>) => {
+    if (isSelecting) {
+      onToggleSelect(item.id);
+      return;
+    }
+    const target = ev.target as HTMLElement;
+    if (target.closest("[data-a]") || target.closest("[data-t]")) return;
+    if (target.tagName === "IMG" && item.type === "image") {
+      onOpenLightbox(item);
+      return;
+    }
+    if (ev.shiftKey || ev.metaKey || ev.ctrlKey) {
+      onStartSelect(item.id);
+      return;
+    }
+    onOpenDetail(item);
+  };
+
+  const handleKeyDown = (ev: KeyboardEvent<HTMLElement>) => {
+    const target = ev.target as HTMLElement;
+    if (target.closest("button, a, input, textarea")) return;
+
+    if (ev.key === "Enter") {
+      ev.preventDefault();
+      onOpenDetail(item);
+    } else if (ev.key === " ") {
+      ev.preventDefault();
+      if (!isSelecting) onStartSelect(item.id);
+      else onToggleSelect(item.id);
+    } else if (ev.key === "p") {
+      onAction("pin", item);
+    } else if (ev.key === "a") {
+      runWithExit("arch");
+    } else if (ev.key === "e") {
+      onAction("edit", item);
+    } else if (ev.key === "Delete" || ev.key === "Backspace") {
+      ev.preventDefault();
+      runWithExit("del");
+    }
+  };
+
+  const classNames = [
+    "card",
+    item.pinned ? "pin" : "",
+    !item.read ? "unread" : "",
+    isSelected ? "sel" : "",
+    animateIn ? "in" : "",
+    exiting ? "bye" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  return (
+    <article
+      className={classNames}
+      style={
+        animateIn
+          ? { animationDelay: `${Math.min(index, 8) * 55}ms` }
+          : undefined
+      }
+      data-id={item.id}
+      tabIndex={0}
+      aria-label={label}
+      onClick={handleCardClick}
+      onKeyDown={handleKeyDown}
+      onFocus={() => onFocusCard(item.id)}
+      onContextMenu={(ev) => {
+        if (window.matchMedia("(hover: hover)").matches) {
+          ev.preventDefault();
+          onContextMenu(ev, item);
+        }
+      }}
+      {...swipe}
+    >
+      <div className="row">
+        {isSelecting && (
+          <span
+            className="badge"
+            style={{ background: isSelected ? "var(--ac)" : "var(--card)" }}
+          >
+            {isSelected ? "✔" : "○"}
+          </span>
+        )}
+        <span
+          className="badge"
+          style={{ background: BADGE_COLORS[item.type] }}
+        >
+          {item.type === "text" ? "note" : item.type}
+        </span>
+        {item.pending && (
+          <span className="badge" style={{ background: "#ffa94d" }}>
+            ⏳ queued
+          </span>
+        )}
+        <span className="sp" />
+        <span className="mut">{timeAgo(item.createdAt)}</span>
+      </div>
+
+      {item.type === "link" && (
+        <>
+          <div
+            className="thumb"
+            style={{ backgroundColor: colorForString(site || "?") }}
+          >
+            {item.thumbnailUrl && !thumbFailed ? (
+              <img
+                className="thumb-img"
+                src={item.thumbnailUrl}
+                alt=""
+                loading="lazy"
+                onError={() => setThumbFailed(true)}
+              />
+            ) : (
+              (site || "?")[0].toUpperCase()
+            )}
+          </div>
+          {item.loading ? (
+            <>
+              <div className="skel" />
+              <div className="skel" style={{ width: "60%" }} />
+            </>
+          ) : (
+            <div className="ttl">
+              <Highlighted text={item.title || site || item.url || ""} query={query} />
+            </div>
+          )}
+          <div className="dom">
+            <Highlighted text={site} query={query} />
+          </div>
+          {item.text && (
+            <div className="txt">
+              <Highlighted text={item.text} query={query} />
+            </div>
+          )}
+        </>
+      )}
+
+      {item.type === "image" && (
+        <>
+          {item.imageUrl && (
+            <img
+              src={item.imageUrl}
+              alt={item.text || "Saved image"}
+              loading="lazy"
+            />
+          )}
+          {item.text && (
+            <div>
+              <Highlighted text={item.text} query={query} />
+            </div>
+          )}
+        </>
+      )}
+
+      {item.type === "text" && (
+        <div className="txt">
+          <Highlighted text={item.text} query={query} />
+        </div>
+      )}
+
+      {item.tags.length > 0 && (
+        <div className="tags">
+          {item.tags.map((tag) => (
+            <span
+              key={tag}
+              className="tag"
+              data-t={tag}
+              onClick={(ev) => {
+                ev.stopPropagation();
+                onSelectTag(tag);
+              }}
+            >
+              #{tag}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {!isSelecting && (
+        <div className="acts">
+          {item.trashedAt ? (
+            <>
+              <button
+                type="button"
+                className="btn"
+                data-a="restore"
+                title="Restore"
+                aria-label="Restore"
+                onClick={() => onAction("restore", item)}
+              >
+                ↺
+              </button>
+              <button
+                type="button"
+                className="btn"
+                data-a="purge"
+                title="Delete forever"
+                aria-label="Delete forever"
+                onClick={() => onAction("purge", item)}
+              >
+                ✕
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                className="btn"
+                data-a="copy"
+                title="Copy"
+                aria-label="Copy"
+                onClick={() => onAction("copy", item)}
+              >
+                ⧉
+              </button>
+              {item.type === "link" && (
+                <button
+                  type="button"
+                  className="btn"
+                  data-a="open"
+                  title="Open"
+                  aria-label="Open"
+                  onClick={() => onAction("open", item)}
+                >
+                  ↗
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn"
+                data-a="read"
+                title={!item.read ? "Mark read" : "Mark unread"}
+                aria-label={!item.read ? "Mark read" : "Mark unread"}
+                onClick={() => onAction("read", item)}
+              >
+                {!item.read ? "✓" : "○"}
+              </button>
+              <button
+                type="button"
+                className="btn"
+                data-a="pin"
+                title={item.pinned ? "Unpin" : "Pin"}
+                aria-label={item.pinned ? "Unpin" : "Pin"}
+                onClick={() => onAction("pin", item)}
+              >
+                {item.pinned ? "★" : "☆"}
+              </button>
+              <button
+                type="button"
+                className="btn"
+                data-a="arch"
+                title={item.archived ? "Restore" : "Archive"}
+                aria-label={item.archived ? "Restore" : "Archive"}
+                onClick={() => runWithExit("arch")}
+              >
+                ▣
+              </button>
+              <button
+                type="button"
+                className="btn"
+                data-a="edit"
+                title="Edit"
+                aria-label="Edit"
+                onClick={() => onAction("edit", item)}
+              >
+                ✎
+              </button>
+              <button
+                type="button"
+                className="btn"
+                data-a="del"
+                title="Delete"
+                aria-label="Delete"
+                onClick={() => runWithExit("del")}
+              >
+                ✕
+              </button>
+            </>
+          )}
+        </div>
+      )}
+    </article>
+  );
+}
