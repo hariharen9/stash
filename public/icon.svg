@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="96" fill="#fff3d6"/>
-  <rect x="76" y="76" width="360" height="360" rx="64" fill="#161616"/>
-  <rect x="64" y="64" width="360" height="360" rx="64" fill="#ffd93d" stroke="#161616" stroke-width="24"/>
-  <text x="244" y="316" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="900" font-size="240" fill="#161616">S</text>
-</svg>
