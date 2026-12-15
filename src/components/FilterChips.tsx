@@ -1,4 +1,5 @@
 import { countForFilter, collectTags } from "../lib/group";
+import { colorForString } from "../lib/url";
 import { FILTER_LIST, type FilterType, type StashItem } from "../lib/types";
 
 interface FilterChipsProps {
@@ -53,6 +54,13 @@ export function FilterChips({
                 key={tag}
                 type="button"
                 className={`chip${activeTag === tag ? " on" : ""}`}
+                style={
+                  activeTag === tag
+                    ? undefined
+                    : {
+                        background: `color-mix(in srgb, ${colorForString(tag)} 42%, var(--card))`,
+                      }
+                }
                 onClick={() => onSelectTag(tag)}
               >
                 #{tag}
