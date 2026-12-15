@@ -12,7 +12,7 @@ precacheAndRoute(self.__WB_MANIFEST);
 // SPA navigation fallback
 const handler = createHandlerBoundToURL("/index.html");
 const navigationRoute = new NavigationRoute(handler, {
-  denylist: [/^\/share$/],
+  denylist: [/^\/share$/, /^\/robots\.txt$/, /^\/sitemap\.xml$/],
 });
 registerRoute(navigationRoute);
 
