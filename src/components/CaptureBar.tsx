@@ -10,7 +10,7 @@ import { burstConfetti } from "../lib/confetti";
 
 const PLACEHOLDERS = [
   "Paste a link…",
-  "Type a quick note (add #tags inline)…",
+  "Type a note (Shift+↵ for todos, #tags inline)…",
   "Drop an image…",
   "Save anything for later…",
 ];
@@ -136,15 +136,6 @@ export function CaptureBar({
         )}
         <button
           type="button"
-          className={`btn${expanded ? " on" : ""}`}
-          aria-label={expanded ? "Collapse editor" : "Multi-line note & todos"}
-          title={expanded ? "Collapse editor" : "Multi-line note & todos"}
-          onClick={() => setExpanded((e) => !e)}
-        >
-          ☐
-        </button>
-        <button
-          type="button"
           className="btn"
           aria-label="Add image"
           title={
@@ -202,6 +193,13 @@ export function CaptureBar({
             </button>
           ))}
           <span className="sp" />
+          <button
+            type="button"
+            className="tag cap-tool-btn"
+            onClick={() => setExpanded(false)}
+          >
+            Collapse
+          </button>
           <span className="mut">Ctrl/⌘ + ↵ to save</span>
         </div>
       )}
