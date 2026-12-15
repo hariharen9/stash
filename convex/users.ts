@@ -6,7 +6,7 @@ export const createUserPassword = internalMutation({
   args: {
     method: v.object({
       name: v.literal("usernamePassword"),
-      args: v.object({}),
+      profile: v.object({}),
     }),
   },
   handler: async (ctx) => {
