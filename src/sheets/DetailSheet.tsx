@@ -1,10 +1,7 @@
 import { Copy, ExternalLink, Pencil, Star } from "lucide-react";
 import type { StashItem } from "../lib/types";
 import type { CardAction } from "../components/ItemCard";
-import {
-  extractYouTubeId,
-  parseYouTubeStartSeconds,
-} from "../lib/youtube";
+import { detectLinkMeta } from "../lib/linkKinds";
 
 interface DetailSheetProps {
   item: StashItem;
@@ -31,10 +28,10 @@ export function DetailSheet({
   onClose,
 }: DetailSheetProps) {
   const lines = (item.text || "").split("\n");
-  const ytId =
-    item.type === "link" && item.url ? extractYouTubeId(item.url) : null;
-  const ytStart =
-    ytId && item.url ? parseYouTubeStartSeconds(item.url) : null;
+  const linkMeta =
+    item.type === "link" && item.url ? detectLinkMeta(item.url) : null;
+  const ytId = linkMeta?.ytId ?? null;
+  const ytStart = linkMeta?.ytStart ?? null;
   const embedSrc = ytId
     ? `https://www.youtube-nocookie.com/embed/${ytId}${ytStart ? `?start=${ytStart}` : ""}`
     : null;
@@ -45,10 +42,16 @@ export function DetailSheet({
         <span
           className="badge"
           style={{
-            background: ytId ? "#ff6b6b" : BADGE_COLORS[item.type],
+            background: linkMeta
+              ? linkMeta.badgeColor
+              : BADGE_COLORS[item.type],
           }}
         >
-          {ytId ? "▶ youtube" : item.type === "text" ? "note" : item.type}
+          {linkMeta
+            ? linkMeta.badgeLabel
+            : item.type === "text"
+              ? "note"
+              : item.type}
         </span>
         {item.pinned && (
           <span className="badge" style={{ background: "var(--ac)" }}>
@@ -98,6 +101,12 @@ export function DetailSheet({
             {item.url}
           </a>
         </p>
+      )}
+
+      {linkMeta?.npmPkg && (
+        <pre style={{ marginBottom: "10px" }}>
+          npm install {linkMeta.npmPkg}
+        </pre>
       )}
 
       {item.description && (

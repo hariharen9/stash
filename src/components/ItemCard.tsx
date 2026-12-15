@@ -15,11 +15,8 @@ import { useSwipe } from "../hooks/useSwipe";
 import { timeAgo } from "../lib/group";
 import { splitHighlight } from "../lib/search";
 import { colorForString, getHostname } from "../lib/url";
-import {
-  extractYouTubeId,
-  formatDuration,
-  parseYouTubeStartSeconds,
-} from "../lib/youtube";
+import { detectLinkMeta } from "../lib/linkKinds";
+import { formatDuration } from "../lib/youtube";
 import type { StashItem } from "../lib/types";
 
 export type CardAction =
@@ -88,6 +85,7 @@ export function ItemCard({
   onFocusCard,
 }: ItemCardProps) {
   const [thumbFailed, setThumbFailed] = useState(false);
+  const [faviconFailed, setFaviconFailed] = useState(false);
   const [exiting, setExiting] = useState(false);
 
   const swipe = useSwipe({
@@ -109,10 +107,10 @@ export function ItemCard({
   };
 
   const site = item.siteName || (item.url ? getHostname(item.url) : "");
-  const ytId =
-    item.type === "link" && item.url ? extractYouTubeId(item.url) : null;
-  const ytStart =
-    ytId && item.url ? parseYouTubeStartSeconds(item.url) : null;
+  const linkMeta =
+    item.type === "link" && item.url ? detectLinkMeta(item.url) : null;
+  const ytId = linkMeta?.ytId ?? null;
+  const ytStart = linkMeta?.ytStart ?? null;
   const effectiveThumb =
     item.thumbnailUrl ??
     (ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : undefined);
@@ -210,10 +208,16 @@ export function ItemCard({
         <span
           className="badge"
           style={{
-            background: ytId ? "#ff6b6b" : BADGE_COLORS[item.type],
+            background: linkMeta
+              ? linkMeta.badgeColor
+              : BADGE_COLORS[item.type],
           }}
         >
-          {ytId ? "▶ youtube" : item.type === "text" ? "note" : item.type}
+          {linkMeta
+            ? linkMeta.badgeLabel
+            : item.type === "text"
+              ? "note"
+              : item.type}
         </span>
         {ytStart !== null && (
           <span className="badge" style={{ background: "var(--ac)" }}>
@@ -264,7 +268,16 @@ export function ItemCard({
               <Highlighted text={item.title || site || item.url || ""} query={query} />
             </div>
           )}
-          <div className="dom">
+          <div className="dom dom-row">
+            {item.faviconUrl && !faviconFailed && (
+              <img
+                className="fav"
+                src={item.faviconUrl}
+                alt=""
+                loading="lazy"
+                onError={() => setFaviconFailed(true)}
+              />
+            )}
             <Highlighted text={site} query={query} />
           </div>
           {item.text ? (

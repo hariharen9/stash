@@ -73,6 +73,12 @@ function hostnameOf(url: string): string {
   }
 }
 
+function formatCompactCount(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}m`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}k`;
+  return String(n);
+}
+
 function extractYouTubeId(rawUrl: string): string | null {
   try {
     const u = new URL(rawUrl);
@@ -98,7 +104,196 @@ function extractYouTubeId(rawUrl: string): string | null {
   }
 }
 
-/** Fetch Open Graph, Twitter, and <title> metadata for a saved link with a 5 s timeout. */
+interface MetadataResult {
+  title: string;
+  description?: string;
+  siteName: string;
+  thumbnailUrl?: string;
+  faviconUrl?: string;
+}
+
+async function fetchSpecializedMetadata(
+  rawUrl: string,
+  signal: AbortSignal,
+): Promise<MetadataResult | null> {
+  const ytId = extractYouTubeId(rawUrl);
+  if (ytId) {
+    const out: MetadataResult = {
+      title: "YouTube Video",
+      siteName: "YouTube",
+      thumbnailUrl: `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`,
+      faviconUrl: "https://www.youtube.com/favicon.ico",
+    };
+    const res = await fetch(
+      `https://www.youtube.com/oembed?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${ytId}`)}&format=json`,
+      { signal },
+    );
+    if (res.ok) {
+      const data = (await res.json()) as {
+        title?: string;
+        author_name?: string;
+        thumbnail_url?: string;
+      };
+      if (data.title) out.title = data.title;
+      if (data.author_name) out.description = `Channel: ${data.author_name}`;
+      if (data.thumbnail_url) out.thumbnailUrl = data.thumbnail_url;
+    }
+    return out;
+  }
+
+  let u: URL;
+  try {
+    u = new URL(rawUrl);
+  } catch {
+    return null;
+  }
+  const host = u.hostname.replace(/^www\./, "").toLowerCase();
+  const parts = u.pathname.split("/").filter(Boolean);
+
+  // GitHub repo (github.com/owner/repo)
+  if (host === "github.com" && parts.length === 2) {
+    const [owner, repo] = parts;
+    const res = await fetch(`https://api.github.com/repos/${owner}/${repo}`, {
+      signal,
+      headers: {
+        "User-Agent": "StashApp/1.0",
+        Accept: "application/vnd.github+json",
+      },
+    });
+    if (res.ok) {
+      const d = (await res.json()) as {
+        full_name?: string;
+        description?: string;
+        stargazers_count?: number;
+        language?: string;
+        license?: { spdx_id?: string };
+      };
+      const stats = [
+        typeof d.stargazers_count === "number"
+          ? `★ ${formatCompactCount(d.stargazers_count)}`
+          : null,
+        d.language ?? null,
+        d.license?.spdx_id && d.license.spdx_id !== "NOASSERTION"
+          ? d.license.spdx_id
+          : null,
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      const desc = [stats, d.description].filter(Boolean).join(" — ");
+      return {
+        title: d.full_name || `${owner}/${repo}`,
+        description: desc || undefined,
+        siteName: "github.com",
+        thumbnailUrl: `https://opengraph.githubassets.com/1/${owner}/${repo}`,
+        faviconUrl: "https://github.com/favicon.ico",
+      };
+    }
+  }
+
+  // X / Twitter post via fxtwitter public API
+  if (
+    (host === "x.com" || host === "twitter.com") &&
+    parts.length >= 3 &&
+    parts[1] === "status" &&
+    /^\d+$/.test(parts[2])
+  ) {
+    const res = await fetch(
+      `https://api.fxtwitter.com/${parts[0]}/status/${parts[2]}`,
+      { signal, headers: { "User-Agent": "StashApp/1.0" } },
+    );
+    if (res.ok) {
+      const d = (await res.json()) as {
+        tweet?: {
+          text?: string;
+          author?: { name?: string; screen_name?: string };
+          media?: { photos?: Array<{ url?: string }> };
+        };
+      };
+      if (d.tweet) {
+        const author = d.tweet.author?.name
+          ? `${d.tweet.author.name} (@${d.tweet.author.screen_name ?? parts[0]})`
+          : `@${parts[0]}`;
+        return {
+          title: author,
+          description: d.tweet.text || undefined,
+          siteName: "x.com",
+          thumbnailUrl: d.tweet.media?.photos?.[0]?.url,
+          faviconUrl: "https://x.com/favicon.ico",
+        };
+      }
+    }
+  }
+
+  // npm package
+  if (host === "npmjs.com" && parts[0] === "package" && parts[1]) {
+    const pkg =
+      parts[1].startsWith("@") && parts[2]
+        ? `${parts[1]}/${parts[2]}`
+        : parts[1];
+    const res = await fetch(
+      `https://registry.npmjs.org/${encodeURIComponent(pkg)}/latest`,
+      { signal },
+    );
+    if (res.ok) {
+      const d = (await res.json()) as {
+        name?: string;
+        version?: string;
+        description?: string;
+        license?: string;
+      };
+      const meta = [
+        d.version ? `v${d.version}` : null,
+        typeof d.license === "string" ? d.license : null,
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      return {
+        title: d.name || pkg,
+        description: [meta, d.description].filter(Boolean).join(" — ") || undefined,
+        siteName: "npmjs.com",
+        faviconUrl: "https://static-production.npmjs.com/b0f1a8318363185cc2ea6a40ac23eeb2.png",
+      };
+    }
+  }
+
+  // Wikipedia summary
+  const wikiMatch = host.match(/^([a-z]{2,3})\.wikipedia\.org$/);
+  if (wikiMatch && parts[0] === "wiki" && parts[1]) {
+    const pageTitle = parts.slice(1).join("/");
+    const res = await fetch(
+      `https://${wikiMatch[1]}.wikipedia.org/api/rest_v1/page/summary/${pageTitle}`,
+      { signal, headers: { "User-Agent": "StashApp/1.0" } },
+    );
+    if (res.ok) {
+      const d = (await res.json()) as {
+        title?: string;
+        extract?: string;
+        thumbnail?: { source?: string };
+      };
+      return {
+        title: d.title || decodeURIComponent(pageTitle).replace(/_/g, " "),
+        description: d.extract || undefined,
+        siteName: host,
+        thumbnailUrl: d.thumbnail?.source,
+        faviconUrl: `https://${host}/favicon.ico`,
+      };
+    }
+  }
+
+  // Direct image URL
+  if (/\.(png|jpe?g|webp|gif|avif)$/i.test(u.pathname)) {
+    const fileName = parts[parts.length - 1] || host;
+    return {
+      title: decodeURIComponent(fileName),
+      siteName: host,
+      thumbnailUrl: rawUrl,
+    };
+  }
+
+  return null;
+}
+
+/** Fetch Open Graph, Twitter, specialized API, and <title> metadata for a saved link (5 s timeout). */
 export const fetchLinkMetadata = internalAction({
   args: {
     itemId: v.id("items"),
@@ -116,68 +311,60 @@ export const fetchLinkMetadata = internalAction({
     const timer = setTimeout(() => controller.abort(), 5000);
 
     try {
-      const ytId = extractYouTubeId(args.url);
-      if (ytId) {
-        siteName = "YouTube";
-        thumbnailUrl = `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`;
-        faviconUrl = "https://www.youtube.com/favicon.ico";
-
-        const oembedUrl = `https://www.youtube.com/oembed?url=${encodeURIComponent(
-          `https://www.youtube.com/watch?v=${ytId}`,
-        )}&format=json`;
-        const ytRes = await fetch(oembedUrl, { signal: controller.signal });
-        if (ytRes.ok) {
-          const data = (await ytRes.json()) as {
-            title?: string;
-            author_name?: string;
-            thumbnail_url?: string;
-          };
-          if (data.title) title = data.title;
-          if (data.author_name) description = `Channel: ${data.author_name}`;
-          if (data.thumbnail_url) thumbnailUrl = data.thumbnail_url;
-        }
+      const specialized = await fetchSpecializedMetadata(
+        args.url,
+        controller.signal,
+      );
+      if (specialized) {
+        title = specialized.title;
+        description = specialized.description;
+        siteName = specialized.siteName;
+        thumbnailUrl = specialized.thumbnailUrl;
+        faviconUrl = specialized.faviconUrl;
       } else {
         const res = await fetch(args.url, {
-        signal: controller.signal,
-        headers: {
-          "User-Agent":
-            "Mozilla/5.0 (compatible; Stash/1.0; +https://github.com/stash)",
-          Accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8",
-        },
-        redirect: "follow",
-      });
+          signal: controller.signal,
+          headers: {
+            "User-Agent":
+              "Mozilla/5.0 (compatible; Stash/1.0; +https://github.com/stash)",
+            Accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8",
+          },
+          redirect: "follow",
+        });
 
-      if (res.ok) {
-        const contentType = res.headers.get("content-type") ?? "";
-        if (contentType.includes("text/html") || contentType.includes("xhtml")) {
-          // Read only the head/first 256 KB to avoid buffering huge pages
-          const text = (await res.text()).slice(0, 262_144);
-          const ogTitle = extractMeta(text, "property", "og:title");
-          const twTitle = extractMeta(text, "name", "twitter:title");
-          const docTitle = extractTitleTag(text);
-          title = ogTitle || twTitle || docTitle || fallbackSite;
+        if (res.ok) {
+          const contentType = res.headers.get("content-type") ?? "";
+          if (
+            contentType.includes("text/html") ||
+            contentType.includes("xhtml")
+          ) {
+            const text = (await res.text()).slice(0, 262_144);
+            const ogTitle = extractMeta(text, "property", "og:title");
+            const twTitle = extractMeta(text, "name", "twitter:title");
+            const docTitle = extractTitleTag(text);
+            title = ogTitle || twTitle || docTitle || fallbackSite;
 
-          description =
-            extractMeta(text, "property", "og:description") ||
-            extractMeta(text, "name", "twitter:description") ||
-            extractMeta(text, "name", "description");
+            description =
+              extractMeta(text, "property", "og:description") ||
+              extractMeta(text, "name", "twitter:description") ||
+              extractMeta(text, "name", "description");
 
-          siteName =
-            extractMeta(text, "property", "og:site_name") || fallbackSite;
+            siteName =
+              extractMeta(text, "property", "og:site_name") || fallbackSite;
 
-          const rawImg =
-            extractMeta(text, "property", "og:image") ||
-            extractMeta(text, "property", "og:image:url") ||
-            extractMeta(text, "name", "twitter:image") ||
-            extractMeta(text, "name", "twitter:image:src");
-          thumbnailUrl = resolveMaybeUrl(rawImg, res.url || args.url);
+            const rawImg =
+              extractMeta(text, "property", "og:image") ||
+              extractMeta(text, "property", "og:image:url") ||
+              extractMeta(text, "name", "twitter:image") ||
+              extractMeta(text, "name", "twitter:image:src");
+            thumbnailUrl = resolveMaybeUrl(rawImg, res.url || args.url);
 
-          const rawIcon = extractIconHref(text);
-          faviconUrl =
-            resolveMaybeUrl(rawIcon, res.url || args.url) ??
-            resolveMaybeUrl("/favicon.ico", res.url || args.url);
+            const rawIcon = extractIconHref(text);
+            faviconUrl =
+              resolveMaybeUrl(rawIcon, res.url || args.url) ??
+              resolveMaybeUrl("/favicon.ico", res.url || args.url);
+          }
         }
-      }
       }
     } catch {
       // Timeout or network error — fall back to hostname

@@ -435,6 +435,22 @@ main {
   overflow-wrap: anywhere;
 }
 
+.dom-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dom-row .fav {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  border: 0;
+  object-fit: contain;
+  flex: none;
+  cursor: default;
+}
+
 .txt {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
