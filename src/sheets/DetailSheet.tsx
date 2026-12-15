@@ -164,7 +164,7 @@ export function DetailSheet({
               style={{ background: "var(--card)" }}
               onClick={() => setPreviewPage(true)}
             >
-              🌐 Preview webpage in modal
+              🌐 Preview webpage here
             </button>
           </div>
         ))

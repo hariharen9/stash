@@ -597,7 +597,13 @@ export function App() {
         queuedCount={queued.length}
         searchRef={searchRef}
         searchValue={query}
-        onSearchChange={setQuery}
+        onSearchChange={(next) => {
+          if (next.trim().length > 0 && query.trim().length === 0) {
+            setFilter("all");
+            setTag(null);
+          }
+          setQuery(next);
+        }}
         onToggleOffline={() => {
           toggleManualOffline();
           showToast(isOnline ? "Working offline — saves will queue ⏳" : "Back online");
