@@ -21,6 +21,7 @@ interface TimelineProps {
   onEmptyTrash: () => void;
   onToggleSelect: (id: string) => void;
   onStartSelect: (id: string) => void;
+  onToggleCheckbox: (item: StashItem, lineIndex: number) => void;
   onOpenDetail: (item: StashItem) => void;
   onOpenLightbox: (item: StashItem) => void;
   onSelectTag: (tag: string) => void;
@@ -45,6 +46,7 @@ export function Timeline({
   onEmptyTrash,
   onToggleSelect,
   onStartSelect,
+  onToggleCheckbox,
   onOpenDetail,
   onOpenLightbox,
   onSelectTag,
@@ -115,6 +117,7 @@ export function Timeline({
                       animateIn={animatedIds.has(item.id)}
                       onToggleSelect={onToggleSelect}
                       onStartSelect={onStartSelect}
+                      onToggleCheckbox={onToggleCheckbox}
                       onOpenDetail={onOpenDetail}
                       onOpenLightbox={onOpenLightbox}
                       onSelectTag={onSelectTag}

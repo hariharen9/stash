@@ -25,6 +25,7 @@ interface ItemCardProps {
   animateIn: boolean;
   onToggleSelect: (id: string) => void;
   onStartSelect: (id: string) => void;
+  onToggleCheckbox: (item: StashItem, lineIndex: number) => void;
   onOpenDetail: (item: StashItem) => void;
   onOpenLightbox: (item: StashItem) => void;
   onSelectTag: (tag: string) => void;
@@ -61,6 +62,7 @@ export function ItemCard({
   animateIn,
   onToggleSelect,
   onStartSelect,
+  onToggleCheckbox,
   onOpenDetail,
   onOpenLightbox,
   onSelectTag,
@@ -98,7 +100,13 @@ export function ItemCard({
       return;
     }
     const target = ev.target as HTMLElement;
-    if (target.closest("[data-a]") || target.closest("[data-t]")) return;
+    if (
+      target.closest("[data-a]") ||
+      target.closest("[data-t]") ||
+      target.closest(".card-chk")
+    ) {
+      return;
+    }
     if (target.tagName === "IMG" && item.type === "image") {
       onOpenLightbox(item);
       return;
@@ -252,11 +260,97 @@ export function ItemCard({
         </>
       )}
 
-      {item.type === "text" && (
-        <div className="txt">
-          <Highlighted text={item.text} query={query} />
-        </div>
-      )}
+      {item.type === "text" && (() => {
+        const lines = item.text.split("\n");
+        const isMultiline = lines.length > 1;
+        const todoMatches = lines.map((l) => l.match(/^- \[( |x)\] (.*)/));
+        const totalTodos = todoMatches.filter(Boolean).length;
+        const doneTodos = todoMatches.filter((m) => m?.[1] === "x").length;
+
+        if (!isMultiline && totalTodos === 0) {
+          return (
+            <div className="txt">
+              <Highlighted text={item.text} query={query} />
+            </div>
+          );
+        }
+
+        return (
+          <div className={`note-paper${totalTodos > 0 ? " has-todos" : ""}`}>
+            {totalTodos > 0 && (
+              <div className="todo-head">
+                <span
+                  className="todo-pill"
+                  style={{
+                    background:
+                      doneTodos === totalTodos ? "#8ce99a" : "#ffd93d",
+                  }}
+                >
+                  {doneTodos === totalTodos ? "✓ " : "☐ "}
+                  {doneTodos}/{totalTodos} done
+                </span>
+              </div>
+            )}
+            <div className="note-lines">
+              {lines.slice(0, 8).map((line, idx) => {
+                const tm = todoMatches[idx];
+                if (tm) {
+                  const checked = tm[1] === "x";
+                  return (
+                    <label
+                      key={idx}
+                      className={`card-chk${checked ? " is-done" : ""}`}
+                      onClick={(ev) => ev.stopPropagation()}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => onToggleCheckbox(item, idx)}
+                      />
+                      <span>
+                        <Highlighted text={tm[2]} query={query} />
+                      </span>
+                    </label>
+                  );
+                }
+                if (idx === 0 && isMultiline && line.trim()) {
+                  return (
+                    <div key={idx} className="note-lead">
+                      <Highlighted text={line} query={query} />
+                    </div>
+                  );
+                }
+                if (line.startsWith("- ")) {
+                  return (
+                    <div key={idx} className="note-bullet">
+                      <span className="note-dot" aria-hidden="true">
+                        •
+                      </span>
+                      <span>
+                        <Highlighted text={line.slice(2)} query={query} />
+                      </span>
+                    </div>
+                  );
+                }
+                return (
+                  <div key={idx} className="note-line">
+                    {line ? (
+                      <Highlighted text={line} query={query} />
+                    ) : (
+                      "\u00A0"
+                    )}
+                  </div>
+                );
+              })}
+              {lines.length > 8 && (
+                <div className="mut" style={{ marginTop: "2px" }}>
+                  +{lines.length - 8} more lines…
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })()}
 
       {item.tags.length > 0 && (
         <div className="tags">
@@ -264,6 +358,9 @@ export function ItemCard({
             <span
               key={tag}
               className="tag"
+              style={{
+                background: `color-mix(in srgb, ${colorForString(tag)} 42%, var(--card))`,
+              }}
               data-t={tag}
               onClick={(ev) => {
                 ev.stopPropagation();

@@ -633,6 +633,7 @@ export function App() {
                 })
               }
               onStartSelect={(id) => setSelectedIds(new Set([id]))}
+              onToggleCheckbox={handleToggleCheckbox}
               onOpenDetail={openDetail}
               onOpenLightbox={(item) =>
                 setActiveSheet({ kind: "lightbox", itemId: item.id })
