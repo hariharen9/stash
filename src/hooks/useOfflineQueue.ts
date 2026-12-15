@@ -42,11 +42,14 @@ export function useOfflineQueue({
   onSyncItem,
   onSynced,
 }: UseOfflineQueueOptions) {
-  const [isOnline, setIsOnline] = useState<boolean>(() =>
+  const [browserOnline, setBrowserOnline] = useState<boolean>(() =>
     typeof navigator !== "undefined" ? navigator.onLine : true,
   );
+  const [manualOffline, setManualOffline] = useState(false);
   const [queued, setQueued] = useState<QueuedSave[]>([]);
   const flushingRef = useRef(false);
+
+  const isOnline = browserOnline && !manualOffline;
 
   const reloadQueue = useCallback(async () => {
     const items = await listQueuedSaves();
@@ -58,8 +61,8 @@ export function useOfflineQueue({
   }, [reloadQueue]);
 
   useEffect(() => {
-    const handleOnline = () => setIsOnline(true);
-    const handleOffline = () => setIsOnline(false);
+    const handleOnline = () => setBrowserOnline(true);
+    const handleOffline = () => setBrowserOnline(false);
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
     return () => {
@@ -69,7 +72,7 @@ export function useOfflineQueue({
   }, []);
 
   const flush = useCallback(async () => {
-    if (!enabled || !navigator.onLine || flushingRef.current) return;
+    if (!enabled || !browserOnline || manualOffline || flushingRef.current) return;
     flushingRef.current = true;
     try {
       const pending = await listQueuedSaves();
@@ -94,7 +97,7 @@ export function useOfflineQueue({
     } finally {
       flushingRef.current = false;
     }
-  }, [enabled, onSyncItem, onSynced, reloadQueue]);
+  }, [enabled, browserOnline, manualOffline, onSyncItem, onSynced, reloadQueue]);
 
   useEffect(() => {
     if (isOnline && enabled && queued.length > 0) {
@@ -110,8 +113,14 @@ export function useOfflineQueue({
     [reloadQueue],
   );
 
+  const toggleManualOffline = useCallback(() => {
+    setManualOffline((prev) => !prev);
+  }, []);
+
   return {
     isOnline,
+    manualOffline,
+    toggleManualOffline,
     queued,
     enqueue,
     flush,

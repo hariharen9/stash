@@ -1005,8 +1005,8 @@ pre {
     z-index: 2;
   }
   .acts .btn {
-    padding: 2px 7px;
-    font-size: 13px;
+    padding: 4px 9px;
+    font-size: 15px;
   }
   .sb {
     align-items: center;
@@ -1063,11 +1063,6 @@ pre {
 
 @media (hover: hover) and (min-width: 900px) {
   .card .acts {
-    opacity: 0.62;
-    transition: opacity 0.15s;
-  }
-  .card:hover .acts,
-  .card:focus-within .acts {
     opacity: 1;
   }
 }

@@ -8,6 +8,7 @@ interface HeaderProps {
   searchRef: RefObject<HTMLInputElement>;
   searchValue: string;
   onSearchChange: (value: string) => void;
+  onToggleOffline: () => void;
   onOpenPalette: () => void;
   onCycleTheme: () => void;
   onOpenSettings: () => void;
@@ -20,6 +21,7 @@ export function Header({
   searchRef,
   searchValue,
   onSearchChange,
+  onToggleOffline,
   onOpenPalette,
   onCycleTheme,
   onOpenSettings,
@@ -49,7 +51,11 @@ export function Header({
           <span className="logo">Stash</span>
           <span className="sp" />
           <div className="actions">
-            <ConnectionDot isOnline={isOnline} queuedCount={queuedCount} />
+            <ConnectionDot
+              isOnline={isOnline}
+              queuedCount={queuedCount}
+              onToggle={onToggleOffline}
+            />
             <button
               type="button"
               className="btn"

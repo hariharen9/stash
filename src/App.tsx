@@ -156,7 +156,7 @@ export function App() {
     [rawCreateMutation, rawGenerateUploadUrl],
   );
 
-  const { isOnline, queued, enqueue } = useOfflineQueue({
+  const { isOnline, toggleManualOffline, queued, enqueue } = useOfflineQueue({
     enabled: isAuthenticated,
     onSyncItem: syncQueuedItem,
     onSynced: (count) => {
@@ -527,6 +527,10 @@ export function App() {
         searchRef={searchRef}
         searchValue={query}
         onSearchChange={setQuery}
+        onToggleOffline={() => {
+          toggleManualOffline();
+          showToast(isOnline ? "Working offline — saves will queue ⏳" : "Back online");
+        }}
         onOpenPalette={() => setActiveSheet({ kind: "palette" })}
         onCycleTheme={cycleTheme}
         onOpenSettings={() => setActiveSheet({ kind: "settings" })}
