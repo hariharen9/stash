@@ -1,81 +1,226 @@
-# Stash
+<p align="center">
+  <img src="assets/logo-nobg.png" alt="Stash logo" width="128" />
+</p>
 
-A fast, neobrutalist, self-hosted save-for-later app for links, notes, and images. Designed as a clean replacement for the "WhatsApp self-chat as a clipboard" habit. Each user brings their own free [Convex](https://convex.dev) backend.
+<h1 align="center">Stash</h1>
 
-## Features
+<p align="center">
+  <strong>Save it, find it.</strong> A fast, neobrutalist, open-source save-for-later app for links, notes, todos, and images.<br/>
+  Built to replace the <em>"WhatsApp self-chat as a clipboard"</em> habit — each user brings their own free <a href="https://convex.dev">Convex</a> backend.
+</p>
 
-- **Instant capture:** Paste anywhere (`Ctrl/Cmd+V`), drag & drop files, type in the persistent capture bar, or share from Android via the PWA Share Target.
-- **Smart detection:** URLs become links (with server-side Open Graph / Twitter / `<title>` metadata fetching), text becomes notes (with tappable `- [ ]` checklists), and images are resized to max 1600 px WebP and stored in Convex file storage.
-- **Offline-first:** Saves made offline queue in IndexedDB (`idb`) and sync automatically when back online, with a live header connection indicator and `queued` badges.
-- **Fast retrieval:** Instant search (`/`), library filters (`All`, `Unread`, `Links`, `Notes`, `Images`, `Pinned`, `Archived`, `Trash`), `#tag` chips, day grouping with Pinned first, and sorting (`New`, `Old`, `A–Z`).
-- **Tactile UX:** Light mode default + Dark mode, 5 accent colors, Comfortable/Compact density, touch swipe (right to pin, left to archive), multi-select bulk bar, Command Palette (`Ctrl/Cmd+K`), and keyboard shortcuts (`?`).
+<p align="center">
+  <img src="https://img.shields.io/badge/React-18-161616?style=for-the-badge&logo=react&logoColor=74c0fc" alt="React 18" />
+  <img src="https://img.shields.io/badge/TypeScript-5.7-161616?style=for-the-badge&logo=typescript&logoColor=74c0fc" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/Convex-Backend-161616?style=for-the-badge&color=ffd93d&labelColor=161616" alt="Convex" />
+  <img src="https://img.shields.io/badge/PWA-Offline%20Ready-161616?style=for-the-badge&color=8ce99a&labelColor=161616" alt="PWA Offline Ready" />
+  <img src="https://img.shields.io/badge/License-MIT-161616?style=for-the-badge&color=ff7eb6&labelColor=161616" alt="MIT License" />
+</p>
+
+<p align="center">
+  <a href="#-features">Features</a> •
+  <a href="#-smart-link-intelligence">Link Intelligence</a> •
+  <a href="#-quick-start-under-5-minutes">Quick Start</a> •
+  <a href="#-deploy-to-production">Deploy</a> •
+  <a href="#%EF%B8%8F-keyboard--touch-shortcuts">Shortcuts</a> •
+  <a href="#-architecture">Architecture</a> •
+  <a href="#-troubleshooting">Troubleshooting</a>
+</p>
 
 ---
 
-## Setup in Under 5 Minutes
+## ✨ Why Stash?
+
+Most people dump links, half-baked ideas, and screenshots into a self-DM on WhatsApp or Slack—and never find them again. **Stash** gives you a single, tactile, self-hosted inbox that captures in under a second, enriches links automatically on the server, works offline, and lets you find anything instantaneously.
+
+- **Single-user & self-hosted by design:** The first account created becomes the owner; new sign-ups lock automatically unless `ALLOW_SIGNUP=true` is set.
+- **Zero-API-key link enrichment:** Server-side Convex actions fetch Open Graph, Twitter, oEmbed, and public API metadata with a 5-second timeout.
+- **Never loses a save:** Optimistic UI + IndexedDB (`idb`) offline queue + automatic sync on reconnect.
+
+---
+
+## ⚡ Features
+
+### Capture & Input
+- **Paste anywhere:** Press `Ctrl/Cmd + V` anywhere on the page to immediately save links, notes, or clipboard images.
+- **Drag & drop:** Drop text or image files anywhere onto the window.
+- **Inline `#tags`:** Type `#dev #reading` anywhere in a capture (e.g. `https://react.dev/learn#hooks #dev #react`)—Stash extracts standalone tags without breaking URL `#fragments`.
+- **Expandable todo & note composer:** Single-line `Enter` saves instantly; `Shift + Enter` expands into a multi-line composer with `+ ☐ Todo` (`- [ ] `) and quick `+#tag` chips.
+- **Duplicate link protection:** Saving an existing URL bumps it back to the top and offers an `Open` toast action instead of creating duplicates.
+- **Android Share Target:** Installed PWAs receive links, text, and images directly from Android's system share sheet (`POST /share` handled by the service worker).
+
+### Organization, Notes & Todos
+- **Interactive card checklists:** `- [ ]` and `- [x]` lines render as real clickable checkboxes directly inside timeline cards and the detail modal, complete with a live `X/Y done` progress pill.
+- **Rich multi-line notes & colored tags:** Multi-line notes get a framed paper card with a bold lead line and styled bullets; `#tag` pills get deterministic pastel neobrutalist colors across cards and the sidebar.
+- **Smart retrieval:** Instant search (`/`) automatically switches to **All** so nothing is missed, highlights matches across titles, notes, URLs, descriptions, and tags, and groups items into `★ Pinned` + day buckets (or `A to Z`).
+- **Trash & bulk actions:** Multi-select (`☑ Select` or `Shift/Cmd/Ctrl + Click`) with bulk pin, archive, tag, and delete; confirmation modals for delete/empty trash; 30-day automatic trash purge via Convex cron.
+
+### Offline, Images & UX
+- **Offline-first:** Real `navigator.onLine` detection plus a clickable header connection dot to toggle offline queue mode manually. Offline saves carry a `⏳ queued` badge and flush automatically when back online.
+- **Client-side image pipeline:** Rejects files over 10 MB, resizes to max `1600 px` on the longest side, encodes to WebP (`0.8` quality), and uploads to Convex file storage (toggleable in Settings).
+- **Neobrutalist polish:** Light mode default, Dark & Auto themes, 5 accent colors, Comfortable/Compact density, Lenis smooth scrolling, bold Lucide icons, instant hover tooltips, and full `prefers-reduced-motion` support.
+
+---
+
+## 🌐 Smart Link Intelligence
+
+Stash classifies saved URLs and enriches them server-side (`convex/metadata.ts`) with specialized badges, favicons, and inline viewers in the detail modal:
+
+| Link Type | Example | Card & Metadata | Detail Modal |
+| :--- | :--- | :--- | :--- |
+| **▶ YouTube** | `youtube.com`, `youtu.be`, `shorts` | oEmbed title & channel, play overlay, `⏱ M:SS` timestamp badge | Embedded `youtube-nocookie.com` player at saved timestamp |
+| **♫ Spotify** | `open.spotify.com/track\|album\|playlist` | Title & cover art via Spotify oEmbed | Embedded Spotify player |
+| **▶ Vimeo** | `vimeo.com/<id>` | Title, author & thumbnail via Vimeo oEmbed | Embedded Vimeo player |
+| **Figma** | `figma.com/file\|design\|proto\|board` | Distinct Figma badge & OG preview | Embedded interactive Figma viewer |
+| **GitHub** | `github.com/<owner>/<repo>` | `★` Stars, language, license, description & social card | Full summary + hero social preview |
+| **𝕏 / Twitter** | `x.com/<user>/status/<id>` | Author `@handle`, post text & attached photo (`fxtwitter`) | Full post + media preview |
+| **Y Hacker News** | `news.ycombinator.com/item?id=...` | Title, `▲` score, comment count & author | Full post details |
+| **Stack Overflow** | `stackoverflow.com/questions/<id>` | Question title, `▲` score, `✓` answered count & tags | Full summary |
+| **npm & PyPI** | `npmjs.com/package/...`, `pypi.org/project/...` | Package version, license & description | Copyable `npm install` / `pip install` block |
+| **Wikipedia** | `*.wikipedia.org/wiki/<title>` | Clean REST summary extract & thumbnail | Summary + hero image |
+| **Reddit** | `reddit.com/r/<sub>/...` | `oEmbed` post title or clean `r/<sub>` fallback + favicon | Summary & link |
+| **📄 PDF** | `*.pdf` | Framed PDF document sheet card preview | Full-height PDF viewer + Google Docs viewer fallback toggle |
+| **🖼 Direct Image** | `*.png`, `*.jpg`, `*.webp`, `*.gif` | Renders image directly in card | Full-size image viewer |
+| **🌐 Any Webpage** | Blogs, docs, articles | Open Graph / Twitter / `<title>`, description & favicon | Hero preview + 1-click **Live webpage preview** toggle |
+
+---
+
+## 🚀 Quick Start (Under 5 Minutes)
+
+### Prerequisites
+- **Node.js 18+** and **npm**
+- A free **[Convex](https://convex.dev)** account
 
 ### 1. Clone and install
 ```bash
-git clone <your-repo-url> stash
+git clone https://github.com/your-username/stash.git
 cd stash
 npm install
 ```
 
-### 2. Create your free Convex backend
+### 2. Provision your Convex backend
 ```bash
 npx convex dev
 ```
-This prompts you to sign in to Convex, creates a project, generates `convex/_generated/`, and writes `VITE_CONVEX_URL` to `.env.local`.
+Sign in when prompted. Convex creates your project, generates `convex/_generated/`, pushes the schema/functions/crons, and writes `VITE_CONVEX_URL` to `.env.local`.
 
-### 3. Start the app locally
+### 3. Start the frontend
 In a second terminal:
 ```bash
 npm run dev
 ```
-Open the local URL shown by Vite.
+Open the local URL (usually `http://localhost:5173`).
 
 ### 4. Create your owner account
-On first launch, Stash shows **Create your owner account**.
-- The **first account** created becomes the owner.
-- After that, sign-ups are automatically disabled on your backend.
-- To allow additional sign-ups later, set `ALLOW_SIGNUP=true` in your Convex environment variables (`npx convex env set ALLOW_SIGNUP true`).
-
-### 5. Deploy to production
-1. Deploy your Convex backend:
-   ```bash
-   npx convex deploy
-   ```
-   Copy the production deployment URL (e.g. `https://your-app.convex.cloud`).
-2. Deploy the frontend to **Vercel**, **Netlify**, or **Cloudflare Pages**:
-   - Build command: `npm run build`
-   - Output directory: `dist`
-   - Environment variable: `VITE_CONVEX_URL=https://your-app.convex.cloud`
-
-### 6. Install the PWA
-- **Android Chrome / Desktop Chrome & Edge:** Tap the in-app **Install** banner or use the browser's **Install app** menu.
-- **iOS Safari:** Tap **Share → Add to Home Screen**.
-- **Known limit:** The Web Share Target (`share_target` in the manifest) works on **Android Chrome** for installed PWAs. **iOS Safari does not support Web Share Target**—use the paste button or capture bar on iOS.
+1. On first launch, create your username and password (`8+` characters).
+2. The **first account** becomes the owner; sign-ups lock automatically afterward.
+3. On the welcome screen, optionally check **Explore with sample items** (or toggle **Load / Unload sample items** anytime in **⚙ Settings**).
 
 ---
 
-## Scripts
+## ☁️ Deploy to Production
 
-- `npm run dev` — Start Vite dev server
-- `npm run build` — Typecheck and build production bundle (`dist/`)
-- `npm run typecheck` — Run TypeScript typechecking (`tsc -b --noEmit`)
-- `npm run lint` — Run ESLint
-- `npm test` — Run Vitest unit tests
-
-Optional dev-only sample data (after signing in):
+### 1. Deploy Convex
 ```bash
-npx convex run seed:demo
+npx convex deploy
+```
+Copy your production deployment URL (e.g. `https://your-app.convex.cloud`).
+
+### 2. Deploy the Frontend
+Deploy `dist/` to **Vercel**, **Netlify**, or **Cloudflare Pages**:
+- **Build command:** `npm run build`
+- **Output directory:** `dist`
+- **Environment variable:** `VITE_CONVEX_URL=https://your-app.convex.cloud`
+
+### 3. Install as a PWA
+- **Android Chrome / Desktop Chrome & Edge:** Click the in-app **Install** banner or use your browser's **Install app** menu.
+- **iOS Safari:** Tap **Share → Add to Home Screen**.
+- **Known platform limit:** Web Share Target (`share_target` in the manifest) works on **Android Chrome** for installed PWAs. **iOS Safari does not support Web Share Target**—use the capture bar or paste button on iOS.
+
+---
+
+## ⌨️ Keyboard & Touch Shortcuts
+
+| Shortcut / Gesture | Action |
+| :--- | :--- |
+| `/` | Focus **Search everything** (auto-switches to `All`) |
+| `N` | Focus **Quick capture** |
+| `Shift + Enter` | Expand multi-line note & todo composer (`Ctrl/⌘ + Enter` to save) |
+| `Ctrl/⌘ + V` | Paste link, text, or image anywhere on the page |
+| `Ctrl/⌘ + K` | Open **Command palette** |
+| `J` / `K` | Navigate next / previous card |
+| `Enter` | Open focused card's detail modal |
+| `Space` | Toggle selection on focused card |
+| `P` / `A` / `E` | Pin, archive, or edit focused card |
+| `Delete` / `Backspace` | Move focused card to Trash (with confirmation) |
+| `Right-click` | Open card context menu (desktop) |
+| `Swipe →` / `Swipe ←` | Pin / Archive card (touch devices) |
+| `Esc` | Close modal, menu, selection, or clear search |
+| `?` | Open shortcuts reference |
+
+---
+
+## 🧱 Architecture
+
+```text
+convex/
+  schema.ts          # users, items (with searchIndex), settings tables
+  auth.ts / users.ts # @convex-dev/auth username/password + single-owner gate
+  items.ts           # CRUD, full-text search, duplicate bump, bulk ops, trash purge
+  metadata.ts        # Server-side action: specialized APIs + OG/HTML parser (5s timeout)
+  files.ts           # Convex file storage upload URL generator
+  settings.ts        # Per-user theme, accent, density, sort, image & onboarding flags
+  crons.ts           # Daily cron purging items trashed > 30 days ago
+  seed.ts            # Opt-in sample data loader/unloader (demo & clearDemo)
+
+src/
+  sw.ts              # Workbox precache + POST /share PWA share_target handler
+  lib/
+    dataLayer.ts     # Single client-side read/write seam (for future Vault encryption)
+    offlineQueue.ts  # IndexedDB (idb) offline queue, recent cache & share payloads
+    linkKinds.ts     # Specialized URL classifier (14 link types)
+    youtube.ts       # YouTube ID & ?t= timestamp parser
+    images.ts        # 10 MB validation, max 1600 px resize & WebP encoding
+    group.ts         # Pinned-first sorting & day/A-Z grouping
+    search.ts        # Client-side filtering & safe <mark> highlight splitting
+    url.ts           # URL detection, normalization & inline #tag extraction
+  hooks/             # useItems, useCapture, useOfflineQueue, useSettings, useSwipe, useHotkeys
+  components/        # Header, Sidebar, CaptureBar, BulkBar, Timeline, ItemCard, ResurfaceCard, etc.
+  sheets/            # DetailSheet, EditSheet, SettingsSheet, CommandPalette, Onboarding, Help
 ```
 
+> **Future-ready Vault seam:** All item content reads and writes route through [src/lib/dataLayer.ts](src/lib/dataLayer.ts), making it straightforward to layer client-side AES-GCM encryption later without touching UI components.
+
 ---
 
-## Troubleshooting
+## 🛠 Scripts
 
-- **"No CONVEX_DEPLOYMENT set" or missing `VITE_CONVEX_URL`:** Run `npx convex dev` once in the project root so Convex creates `.env.local` and `convex/_generated/`.
-- **"Sign-ups are disabled":** Stash is single-user by design. If you need to create another account, run `npx convex env set ALLOW_SIGNUP true`, sign up, then unset it (`npx convex env remove ALLOW_SIGNUP`).
-- **Share sheet doesn't show Stash on Android:** Make sure you installed the PWA from Chrome (not just bookmarked) over HTTPS, and wait a few seconds for WebAPK registration.
-- **Images won't upload:** Check **Settings → Image storage** is **On**, and verify the image is under 10 MB.
+| Command | Description |
+| :--- | :--- |
+| `npm run dev` | Start Vite dev server |
+| `npm run build` | Typecheck (`tsc -b`) and build production bundle + service worker (`dist/`) |
+| `npm run preview` | Preview production build locally |
+| `npm run typecheck` | Run TypeScript typechecking (`tsc -b --noEmit`) |
+| `npm run lint` | Run ESLint across the repo |
+| `npm test` | Run Vitest unit test suite |
+
+---
+
+## 🔧 Troubleshooting
+
+- **`No CONVEX_DEPLOYMENT set` or missing `VITE_CONVEX_URL`:** Run `npx convex dev` once in the project root so Convex generates `.env.local` and `convex/_generated/`.
+- **`Sign-ups are disabled on this single-user Stash instance`:** Stash locks registration after the owner account is created. To add another account temporarily, run:
+  ```bash
+  npx convex env set ALLOW_SIGNUP true
+  # create account, then lock it again:
+  npx convex env remove ALLOW_SIGNUP
+  ```
+- **Live webpage preview shows a blank box in the detail modal:** Some sites send `X-Frame-Options: DENY` or `frame-ancestors` headers. Use **↗ Open** to open them in a new tab (or **Blocked? Try Docs viewer** for PDFs).
+- **Images won't upload:** Ensure **Settings → Image storage** is **On** and the image is under **10 MB**.
+- **Android share sheet doesn't list Stash:** Make sure the app is installed as a PWA from Chrome over HTTPS (not just bookmarked).
+
+---
+
+## 📄 License
+
+MIT — see [LICENSE](LICENSE).
