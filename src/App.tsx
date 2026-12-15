@@ -478,11 +478,29 @@ export function App() {
 
   if (authLoading) {
     return (
-      <div className="auth-wrap">
-        <div className="auth-card">
-          <span className="logo">Stash</span>
-          <div className="skel" />
-          <div className="skel" style={{ width: "60%" }} />
+      <div className="splash-wrap" role="status" aria-label="Loading Stash">
+        <div className="splash-card">
+          <div className="splash-top">
+            <span className="logo">Stash</span>
+            <span className="mut">save it, find it</span>
+          </div>
+          <div className="splash-pills" aria-hidden="true">
+            <span className="splash-pill" style={{ background: "#74c0fc" }}>
+              link
+            </span>
+            <span className="splash-pill" style={{ background: "#8ce99a" }}>
+              note
+            </span>
+            <span className="splash-pill" style={{ background: "#ff7eb6" }}>
+              image
+            </span>
+          </div>
+          <div className="splash-bar" aria-hidden="true">
+            <div className="splash-bar-fill" />
+          </div>
+          <div className="mut" style={{ textAlign: "center" }}>
+            Connecting to your stash…
+          </div>
         </div>
       </div>
     );
