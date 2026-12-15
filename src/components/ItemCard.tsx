@@ -465,15 +465,17 @@ export function ItemCard({
               {item.type === "link" && (
                 <button
                   type="button"
-                  className="btn"
+                  className="btn act-open"
                   data-a="open"
                   data-tip="Open link"
                   aria-label="Open"
                   onClick={() => onAction("open", item)}
                 >
-                  <ExternalLink size={15} strokeWidth={2.5} aria-hidden="true" />
+                  <ExternalLink size={14} strokeWidth={2.6} aria-hidden="true" />
+                  <span>Open</span>
                 </button>
               )}
+              <span className="sp" />
               <button
                 type="button"
                 className="btn"

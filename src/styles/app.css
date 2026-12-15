@@ -604,9 +604,14 @@ mark {
 .acts .btn.act-copy {
   padding: 5px 12px;
   font-size: 13px;
-  margin-right: auto;
   background: var(--ac);
   color: var(--on);
+}
+
+.acts .btn.act-open {
+  padding: 5px 12px;
+  font-size: 13px;
+  background: var(--card);
 }
 
 .acts .btn[data-tip]:hover::after,
@@ -1257,8 +1262,9 @@ pre {
     padding: 4px 9px;
     font-size: 15px;
   }
-  .acts .btn.act-copy {
-    padding: 5px 14px;
+  .acts .btn.act-copy,
+  .acts .btn.act-open {
+    padding: 5px 13px;
     font-size: 14px;
   }
   .sb {
