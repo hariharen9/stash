@@ -286,7 +286,7 @@ main {
   display: grid;
   gap: 8px;
   align-content: start;
-  overflow: hidden;
+  overflow: visible;
   animation: none;
 }
 
@@ -463,6 +463,19 @@ mark {
   box-shadow: 2px 2px 0 var(--ac);
   z-index: 30;
   pointer-events: none;
+}
+
+.acts .btn.act-copy[data-tip]:hover::after,
+.acts .btn.act-copy[data-tip]:focus-visible::after {
+  left: 0;
+  transform: none;
+}
+
+.acts .btn:last-child[data-tip]:hover::after,
+.acts .btn:last-child[data-tip]:focus-visible::after {
+  left: auto;
+  right: 0;
+  transform: none;
 }
 
 .desc-snip {
