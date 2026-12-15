@@ -98,7 +98,8 @@ export function App() {
     [],
   );
 
-  const { settings, updateSettings } = useSettings(isAuthenticated);
+  const { settings, settingsLoaded, updateSettings } =
+    useSettings(isAuthenticated);
 
   // Direct Convex mutations used when flushing the offline queue
   const rawCreateMutation = useMutation(convexApi.items.create);
@@ -194,12 +195,12 @@ export function App() {
     }
   }, [items]);
 
-  // Show onboarding on first run
+  // Show onboarding on first run (wait until remote settings finish loading)
   useEffect(() => {
-    if (isAuthenticated && !settings.onboardingSeen) {
+    if (isAuthenticated && settingsLoaded && !settings.onboardingSeen) {
       setActiveSheet((cur) => cur ?? { kind: "onboarding" });
     }
-  }, [isAuthenticated, settings.onboardingSeen]);
+  }, [isAuthenticated, settingsLoaded, settings.onboardingSeen]);
 
   // Header scroll shadow
   useEffect(() => {
@@ -637,7 +638,12 @@ export function App() {
       <Sheet
         open={activeSheet !== null}
         variant={sheetVariant}
-        onClose={() => setActiveSheet(null)}
+        onClose={() => {
+          if (activeSheet?.kind === "onboarding") {
+            void updateSettings({ onboardingSeen: true });
+          }
+          setActiveSheet(null);
+        }}
       >
         {activeSheet?.kind === "detail" && sheetItem && (
           <DetailSheet

@@ -60,5 +60,9 @@ export function useSettings(isAuthenticated: boolean) {
     [isAuthenticated, updateRemote],
   );
 
-  return { settings, updateSettings };
+  return {
+    settings,
+    settingsLoaded: remoteSettings !== undefined,
+    updateSettings,
+  };
 }

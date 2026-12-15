@@ -1222,3 +1222,66 @@ pre {
   gap: 6px;
   margin-bottom: 12px;
 }
+
+/* Onboarding welcome screen */
+.onb-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.onb-card {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px;
+  background: var(--card);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.onb-ico {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  font-size: 16px;
+}
+
+.onb-ttl {
+  font-weight: 800;
+  font-size: 14px;
+  line-height: 1.2;
+}
+
+.onb-desc {
+  font-size: 12px;
+  color: var(--mut);
+  margin-top: 2px;
+  line-height: 1.35;
+}
+
+.onb-sample {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  background: color-mix(in srgb, var(--ac) 20%, var(--card));
+  border: 2px dashed var(--ink);
+  border-radius: 12px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.onb-sample input {
+  margin-top: 3px;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--ink);
+}
