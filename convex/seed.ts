@@ -90,6 +90,18 @@ export const insertDemoItems = internalMutation({
       {
         h: 4,
         type: "link" as const,
+        url: "https://www.youtube.com/watch?v=M7lc1UVf-VE",
+        siteName: "YouTube",
+        title: "YouTube Developers Live",
+        text: "",
+        tags: ["video", "dev"],
+        pinned: false,
+        archived: false,
+        read: false,
+      },
+      {
+        h: 5,
+        type: "link" as const,
         url: "https://vite.dev/guide/",
         siteName: "vite.dev",
         title: "Getting Started | Vite",

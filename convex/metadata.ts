@@ -73,6 +73,31 @@ function hostnameOf(url: string): string {
   }
 }
 
+function extractYouTubeId(rawUrl: string): string | null {
+  try {
+    const u = new URL(rawUrl);
+    const host = u.hostname.replace(/^(www\.|m\.|music\.)/, "").toLowerCase();
+    if (host === "youtu.be") {
+      const id = u.pathname.split("/").filter(Boolean)[0];
+      return id && /^[\w-]{11}$/.test(id) ? id : null;
+    }
+    if (host === "youtube.com" || host === "youtube-nocookie.com") {
+      const v = u.searchParams.get("v");
+      if (v && /^[\w-]{11}$/.test(v)) return v;
+      const parts = u.pathname.split("/").filter(Boolean);
+      if (
+        parts.length >= 2 &&
+        (parts[0] === "shorts" || parts[0] === "live" || parts[0] === "embed")
+      ) {
+        return /^[\w-]{11}$/.test(parts[1]) ? parts[1] : null;
+      }
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 /** Fetch Open Graph, Twitter, and <title> metadata for a saved link with a 5 s timeout. */
 export const fetchLinkMetadata = internalAction({
   args: {
@@ -91,7 +116,28 @@ export const fetchLinkMetadata = internalAction({
     const timer = setTimeout(() => controller.abort(), 5000);
 
     try {
-      const res = await fetch(args.url, {
+      const ytId = extractYouTubeId(args.url);
+      if (ytId) {
+        siteName = "YouTube";
+        thumbnailUrl = `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`;
+        faviconUrl = "https://www.youtube.com/favicon.ico";
+
+        const oembedUrl = `https://www.youtube.com/oembed?url=${encodeURIComponent(
+          `https://www.youtube.com/watch?v=${ytId}`,
+        )}&format=json`;
+        const ytRes = await fetch(oembedUrl, { signal: controller.signal });
+        if (ytRes.ok) {
+          const data = (await ytRes.json()) as {
+            title?: string;
+            author_name?: string;
+            thumbnail_url?: string;
+          };
+          if (data.title) title = data.title;
+          if (data.author_name) description = `Channel: ${data.author_name}`;
+          if (data.thumbnail_url) thumbnailUrl = data.thumbnail_url;
+        }
+      } else {
+        const res = await fetch(args.url, {
         signal: controller.signal,
         headers: {
           "User-Agent":
@@ -131,6 +177,7 @@ export const fetchLinkMetadata = internalAction({
             resolveMaybeUrl(rawIcon, res.url || args.url) ??
             resolveMaybeUrl("/favicon.ico", res.url || args.url);
         }
+      }
       }
     } catch {
       // Timeout or network error — fall back to hostname

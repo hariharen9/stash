@@ -3,6 +3,11 @@ import { useSwipe } from "../hooks/useSwipe";
 import { timeAgo } from "../lib/group";
 import { splitHighlight } from "../lib/search";
 import { colorForString, getHostname } from "../lib/url";
+import {
+  extractYouTubeId,
+  formatDuration,
+  parseYouTubeStartSeconds,
+} from "../lib/youtube";
 import type { StashItem } from "../lib/types";
 
 export type CardAction =
@@ -92,6 +97,13 @@ export function ItemCard({
   };
 
   const site = item.siteName || (item.url ? getHostname(item.url) : "");
+  const ytId =
+    item.type === "link" && item.url ? extractYouTubeId(item.url) : null;
+  const ytStart =
+    ytId && item.url ? parseYouTubeStartSeconds(item.url) : null;
+  const effectiveThumb =
+    item.thumbnailUrl ??
+    (ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : undefined);
   const label = (item.title || item.text || site || "Saved item").slice(0, 90);
 
   const handleCardClick = (ev: MouseEvent<HTMLElement>) => {
@@ -185,10 +197,17 @@ export function ItemCard({
         )}
         <span
           className="badge"
-          style={{ background: BADGE_COLORS[item.type] }}
+          style={{
+            background: ytId ? "#ff6b6b" : BADGE_COLORS[item.type],
+          }}
         >
-          {item.type === "text" ? "note" : item.type}
+          {ytId ? "▶ youtube" : item.type === "text" ? "note" : item.type}
         </span>
+        {ytStart !== null && (
+          <span className="badge" style={{ background: "var(--ac)" }}>
+            ⏱ {formatDuration(ytStart)}
+          </span>
+        )}
         {item.pending && (
           <span className="badge" style={{ background: "#ffa94d" }}>
             ⏳ queued
@@ -201,17 +220,24 @@ export function ItemCard({
       {item.type === "link" && (
         <>
           <div
-            className={`thumb${item.thumbnailUrl && !thumbFailed ? " thumb-rich" : ""}`}
+            className={`thumb${effectiveThumb && !thumbFailed ? " thumb-rich" : ""}`}
             style={{ backgroundColor: colorForString(site || "?") }}
           >
-            {item.thumbnailUrl && !thumbFailed ? (
-              <img
-                className="thumb-img"
-                src={item.thumbnailUrl}
-                alt=""
-                loading="lazy"
-                onError={() => setThumbFailed(true)}
-              />
+            {effectiveThumb && !thumbFailed ? (
+              <>
+                <img
+                  className="thumb-img"
+                  src={effectiveThumb}
+                  alt=""
+                  loading="lazy"
+                  onError={() => setThumbFailed(true)}
+                />
+                {ytId && (
+                  <span className="yt-play" aria-hidden="true">
+                    ▶
+                  </span>
+                )}
+              </>
             ) : (
               (site || "?")[0].toUpperCase()
             )}

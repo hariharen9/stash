@@ -1,5 +1,9 @@
 import type { StashItem } from "../lib/types";
 import type { CardAction } from "../components/ItemCard";
+import {
+  extractYouTubeId,
+  parseYouTubeStartSeconds,
+} from "../lib/youtube";
 
 interface DetailSheetProps {
   item: StashItem;
@@ -26,15 +30,24 @@ export function DetailSheet({
   onClose,
 }: DetailSheetProps) {
   const lines = (item.text || "").split("\n");
+  const ytId =
+    item.type === "link" && item.url ? extractYouTubeId(item.url) : null;
+  const ytStart =
+    ytId && item.url ? parseYouTubeStartSeconds(item.url) : null;
+  const embedSrc = ytId
+    ? `https://www.youtube-nocookie.com/embed/${ytId}${ytStart ? `?start=${ytStart}` : ""}`
+    : null;
 
   return (
     <div className="detail">
       <div className="row" style={{ marginBottom: "10px" }}>
         <span
           className="badge"
-          style={{ background: BADGE_COLORS[item.type] }}
+          style={{
+            background: ytId ? "#ff6b6b" : BADGE_COLORS[item.type],
+          }}
         >
-          {item.type === "text" ? "note" : item.type}
+          {ytId ? "▶ youtube" : item.type === "text" ? "note" : item.type}
         </span>
         {item.pinned && (
           <span className="badge" style={{ background: "var(--ac)" }}>
@@ -47,10 +60,22 @@ export function DetailSheet({
         </span>
       </div>
 
-      {item.type === "link" && item.thumbnailUrl && (
-        <div className="detail-hero">
-          <img src={item.thumbnailUrl} alt="" />
+      {embedSrc ? (
+        <div className="detail-video">
+          <iframe
+            src={embedSrc}
+            title={item.title || "YouTube video"}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowFullScreen
+          />
         </div>
+      ) : (
+        item.type === "link" &&
+        item.thumbnailUrl && (
+          <div className="detail-hero">
+            <img src={item.thumbnailUrl} alt="" />
+          </div>
+        )
       )}
 
       {item.type === "image" && item.imageUrl && (
