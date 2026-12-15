@@ -2,11 +2,9 @@
   <img src="assets/logo-nobg.png" alt="Stash logo" width="128" />
 </p>
 
-<h1 align="center">Stash</h1>
-
 <p align="center">
-  <strong>Save it, find it.</strong> A fast, neobrutalist, open-source save-for-later app for links, notes, todos, and images.<br/>
-  Built to replace the <em>"WhatsApp self-chat as a clipboard"</em> habit — each user brings their own free <a href="https://convex.dev">Convex</a> backend.
+  <strong>Save it, find it.</strong> A modern, fast, neobrutalist, open-source save-for-later app for links, notes, todos, and images.<br/>
+  Built to replace the <em>"WhatsApp self-chat as a clipboard"</em> habit - each user brings their own free <a href="https://convex.dev">Convex</a> backend.
 </p>
 
 <p align="center">
@@ -36,6 +34,17 @@ Most people dump links, half-baked ideas, and screenshots into a self-DM on What
 - **Single-user & self-hosted by design:** The first account created becomes the owner; new sign-ups lock automatically unless `ALLOW_SIGNUP=true` is set.
 - **Zero-API-key link enrichment:** Server-side Convex actions fetch Open Graph, Twitter, oEmbed, and public API metadata with a 5-second timeout.
 - **Never loses a save:** Optimistic UI + IndexedDB (`idb`) offline queue + automatic sync on reconnect.
+
+---
+
+## 🟠 Why Convex?
+
+Stash lets every user bring their own backend in under 5 minutes without provisioning servers, managing Postgres migrations, or wiring separate S3 buckets and Redis queues:
+
+- **All-in-one backend:** Database, full-text search indexes (`search_items`), file storage (for WebP images), scheduled crons (30-day Trash purge), and auth all live in one TypeScript codebase.
+- **Realtime sync out of the box:** Save a link on your phone or in one tab and watch it appear—and enrich with its title and thumbnail—instantly everywhere else.
+- **CORS-free server actions:** Link metadata fetching (`convex/metadata.ts`) runs server-side in Convex actions, avoiding browser CORS restrictions with zero extra proxy servers.
+- **Generous free tier:** Each user runs their own isolated Convex deployment for free.
 
 ---
 
@@ -223,4 +232,4 @@ src/
 
 ## 📄 License
 
-MIT — see [LICENSE](LICENSE).
+MIT - see [LICENSE](LICENSE).
