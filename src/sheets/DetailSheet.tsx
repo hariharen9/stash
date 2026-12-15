@@ -1,8 +1,10 @@
 import type { StashItem } from "../lib/types";
+import type { CardAction } from "../components/ItemCard";
 
 interface DetailSheetProps {
   item: StashItem;
   onToggleCheckbox: (item: StashItem, lineIndex: number) => void;
+  onAction: (action: CardAction, item: StashItem) => void;
   onEdit: (item: StashItem) => void;
   onSelectTag: (tag: string) => void;
   onClose: () => void;
@@ -14,10 +16,11 @@ const BADGE_COLORS: Record<StashItem["type"], string> = {
   image: "#ff7eb6",
 };
 
-/** Full item detail drawer/sheet with tappable - [ ] checklists. */
+/** Centered detail modal with link preview, tappable - [ ] checklists, tags, and quick actions. */
 export function DetailSheet({
   item,
   onToggleCheckbox,
+  onAction,
   onEdit,
   onSelectTag,
   onClose,
@@ -25,37 +28,41 @@ export function DetailSheet({
   const lines = (item.text || "").split("\n");
 
   return (
-    <>
-      <div className="row">
+    <div className="detail">
+      <div className="row" style={{ marginBottom: "10px" }}>
         <span
           className="badge"
           style={{ background: BADGE_COLORS[item.type] }}
         >
           {item.type === "text" ? "note" : item.type}
         </span>
+        {item.pinned && (
+          <span className="badge" style={{ background: "var(--ac)" }}>
+            ★ pinned
+          </span>
+        )}
         <span className="sp" />
         <span className="mut">
           {new Date(item.createdAt).toLocaleString()}
         </span>
       </div>
 
-      {item.type === "image" && item.imageUrl && (
-        <img
-          src={item.imageUrl}
-          alt={item.text || "Saved image"}
-          style={{
-            width: "100%",
-            border: "3px solid var(--ink)",
-            borderRadius: "10px",
-            margin: "8px 0",
-          }}
-        />
+      {item.type === "link" && item.thumbnailUrl && (
+        <div className="detail-hero">
+          <img src={item.thumbnailUrl} alt="" />
+        </div>
       )}
 
-      {item.title && <h2 style={{ marginTop: "8px" }}>{item.title}</h2>}
+      {item.type === "image" && item.imageUrl && (
+        <div className="detail-hero">
+          <img src={item.imageUrl} alt={item.text || "Saved image"} />
+        </div>
+      )}
+
+      {item.title && <h2 className="detail-ttl">{item.title}</h2>}
 
       {item.url && (
-        <p className="dom">
+        <p className="dom" style={{ margin: "0 0 10px" }}>
           <a
             href={item.url}
             target="_blank"
@@ -68,23 +75,17 @@ export function DetailSheet({
       )}
 
       {item.description && (
-        <p className="mut" style={{ fontSize: "13px" }}>
-          {item.description}
-        </p>
+        <p className="detail-desc">{item.description}</p>
       )}
 
       {item.text && (
-        <div style={{ margin: "8px 0" }}>
+        <div className="detail-body">
           {lines.map((line, idx) => {
             const m = line.match(/^- \[( |x)\] (.*)/);
             if (m) {
               const checked = m[1] === "x";
               return (
-                <label
-                  key={idx}
-                  className="row"
-                  style={{ margin: "4px 0", cursor: "pointer" }}
-                >
+                <label key={idx} className="detail-chk">
                   <input
                     type="checkbox"
                     checked={checked}
@@ -93,7 +94,7 @@ export function DetailSheet({
                   <span
                     style={
                       checked
-                        ? { textDecoration: "line-through", opacity: 0.7 }
+                        ? { textDecoration: "line-through", opacity: 0.65 }
                         : undefined
                     }
                   >
@@ -108,7 +109,7 @@ export function DetailSheet({
       )}
 
       {item.tags.length > 0 && (
-        <div className="tags" style={{ marginTop: "8px" }}>
+        <div className="tags" style={{ margin: "10px 0" }}>
           {item.tags.map((tag) => (
             <button
               key={tag}
@@ -126,15 +127,38 @@ export function DetailSheet({
         </div>
       )}
 
-      <div className="row" style={{ marginTop: "14px" }}>
+      <div className="detail-foot">
+        <button
+          type="button"
+          className="btn"
+          onClick={() => onAction("copy", item)}
+        >
+          ⧉ Copy
+        </button>
+        {item.type === "link" && (
+          <button
+            type="button"
+            className="btn"
+            onClick={() => onAction("open", item)}
+          >
+            ↗ Open
+          </button>
+        )}
+        <button
+          type="button"
+          className="btn"
+          onClick={() => onAction("pin", item)}
+        >
+          {item.pinned ? "★ Unpin" : "☆ Pin"}
+        </button>
         <button type="button" className="btn" onClick={() => onEdit(item)}>
-          Edit
+          ✎ Edit
         </button>
         <span className="sp" />
         <button type="button" className="btn pri" onClick={onClose}>
           Close
         </button>
       </div>
-    </>
+    </div>
   );
 }

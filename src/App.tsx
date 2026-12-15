@@ -516,11 +516,7 @@ export function App() {
       : null;
 
   const sheetVariant =
-    activeSheet?.kind === "detail" || activeSheet?.kind === "lightbox"
-      ? "drawer"
-      : activeSheet?.kind === "palette"
-        ? "pal"
-        : "modal";
+    activeSheet?.kind === "palette" ? "pal" : "modal";
 
   return (
     <>
@@ -667,6 +663,7 @@ export function App() {
           <DetailSheet
             item={sheetItem}
             onToggleCheckbox={handleToggleCheckbox}
+            onAction={handleCardAction}
             onEdit={(item) =>
               setActiveSheet({ kind: "edit", itemId: item.id })
             }
