@@ -46,11 +46,14 @@ Stash lets every user bring their own backend in under 5 minutes without provisi
 - **CORS-free server actions:** Link metadata fetching (`convex/metadata.ts`) runs server-side in Convex actions, avoiding browser CORS restrictions with zero extra proxy servers.
 - **Generous free tier:** Each user runs their own isolated Convex deployment for free.
 
+> I have no affiliation to Convex, just came across it and felt it fits perfectly for this tool's idea. Its easy to setup, anyone can do so no data privacy risks. BYOB ( Bring your own backend 😜)
+
 ---
 
 ## ⚡ Features
 
 ### Capture & Input
+
 - **Paste anywhere:** Press `Ctrl/Cmd + V` anywhere on the page to immediately save links, notes, or clipboard images.
 - **Drag & drop:** Drop text or image files anywhere onto the window.
 - **Inline `#tags`:** Type `#dev #reading` anywhere in a capture (e.g. `https://react.dev/learn#hooks #dev #react`)—Stash extracts standalone tags without breaking URL `#fragments`.
@@ -59,12 +62,14 @@ Stash lets every user bring their own backend in under 5 minutes without provisi
 - **Android Share Target:** Installed PWAs receive links, text, and images directly from Android's system share sheet (`POST /share` handled by the service worker).
 
 ### Organization, Notes & Todos
+
 - **Interactive card checklists:** `- [ ]` and `- [x]` lines render as real clickable checkboxes directly inside timeline cards and the detail modal, complete with a live `X/Y done` progress pill.
 - **Rich multi-line notes & colored tags:** Multi-line notes get a framed paper card with a bold lead line and styled bullets; `#tag` pills get deterministic pastel neobrutalist colors across cards and the sidebar.
 - **Smart retrieval:** Instant search (`/`) automatically switches to **All** so nothing is missed, highlights matches across titles, notes, URLs, descriptions, and tags, and groups items into `★ Pinned` + day buckets (or `A to Z`).
 - **Trash & bulk actions:** Multi-select (`☑ Select` or `Shift/Cmd/Ctrl + Click`) with bulk pin, archive, tag, and delete; confirmation modals for delete/empty trash; 30-day automatic trash purge via Convex cron.
 
 ### Offline, Images & UX
+
 - **Offline-first:** Real `navigator.onLine` detection plus a clickable header connection dot to toggle offline queue mode manually. Offline saves carry a `⏳ queued` badge and flush automatically when back online.
 - **Client-side image pipeline:** Rejects files over 10 MB, resizes to max `1600 px` on the longest side, encodes to WebP (`0.8` quality), and uploads to Convex file storage (toggleable in Settings).
 - **Neobrutalist polish:** Light mode default, Dark & Auto themes, 5 accent colors, Comfortable/Compact density, Lenis smooth scrolling, bold Lucide icons, instant hover tooltips, and full `prefers-reduced-motion` support.
@@ -75,32 +80,34 @@ Stash lets every user bring their own backend in under 5 minutes without provisi
 
 Stash classifies saved URLs and enriches them server-side (`convex/metadata.ts`) with specialized badges, favicons, and inline viewers in the detail modal:
 
-| Link Type | Example | Card & Metadata | Detail Modal |
-| :--- | :--- | :--- | :--- |
-| **▶ YouTube** | `youtube.com`, `youtu.be`, `shorts` | oEmbed title & channel, play overlay, `⏱ M:SS` timestamp badge | Embedded `youtube-nocookie.com` player at saved timestamp |
-| **♫ Spotify** | `open.spotify.com/track\|album\|playlist` | Title & cover art via Spotify oEmbed | Embedded Spotify player |
-| **▶ Vimeo** | `vimeo.com/<id>` | Title, author & thumbnail via Vimeo oEmbed | Embedded Vimeo player |
-| **Figma** | `figma.com/file\|design\|proto\|board` | Distinct Figma badge & OG preview | Embedded interactive Figma viewer |
-| **GitHub** | `github.com/<owner>/<repo>` | `★` Stars, language, license, description & social card | Full summary + hero social preview |
-| **𝕏 / Twitter** | `x.com/<user>/status/<id>` | Author `@handle`, post text & attached photo (`fxtwitter`) | Full post + media preview |
-| **Y Hacker News** | `news.ycombinator.com/item?id=...` | Title, `▲` score, comment count & author | Full post details |
-| **Stack Overflow** | `stackoverflow.com/questions/<id>` | Question title, `▲` score, `✓` answered count & tags | Full summary |
-| **npm & PyPI** | `npmjs.com/package/...`, `pypi.org/project/...` | Package version, license & description | Copyable `npm install` / `pip install` block |
-| **Wikipedia** | `*.wikipedia.org/wiki/<title>` | Clean REST summary extract & thumbnail | Summary + hero image |
-| **Reddit** | `reddit.com/r/<sub>/...` | `oEmbed` post title or clean `r/<sub>` fallback + favicon | Summary & link |
-| **📄 PDF** | `*.pdf` | Framed PDF document sheet card preview | Full-height PDF viewer + Google Docs viewer fallback toggle |
-| **🖼 Direct Image** | `*.png`, `*.jpg`, `*.webp`, `*.gif` | Renders image directly in card | Full-size image viewer |
-| **🌐 Any Webpage** | Blogs, docs, articles | Open Graph / Twitter / `<title>`, description & favicon | Hero preview + 1-click **Live webpage preview** toggle |
+| Link Type          | Example                                         | Card & Metadata                                                | Detail Modal                                                |
+| :----------------- | :---------------------------------------------- | :------------------------------------------------------------- | :---------------------------------------------------------- |
+| **▶ YouTube**      | `youtube.com`, `youtu.be`, `shorts`             | oEmbed title & channel, play overlay, `⏱ M:SS` timestamp badge | Embedded `youtube-nocookie.com` player at saved timestamp   |
+| **♫ Spotify**      | `open.spotify.com/track\|album\|playlist`       | Title & cover art via Spotify oEmbed                           | Embedded Spotify player                                     |
+| **▶ Vimeo**        | `vimeo.com/<id>`                                | Title, author & thumbnail via Vimeo oEmbed                     | Embedded Vimeo player                                       |
+| **Figma**          | `figma.com/file\|design\|proto\|board`          | Distinct Figma badge & OG preview                              | Embedded interactive Figma viewer                           |
+| **GitHub**         | `github.com/<owner>/<repo>`                     | `★` Stars, language, license, description & social card        | Full summary + hero social preview                          |
+| **𝕏 / Twitter**    | `x.com/<user>/status/<id>`                      | Author `@handle`, post text & attached photo (`fxtwitter`)     | Full post + media preview                                   |
+| **Y Hacker News**  | `news.ycombinator.com/item?id=...`              | Title, `▲` score, comment count & author                       | Full post details                                           |
+| **Stack Overflow** | `stackoverflow.com/questions/<id>`              | Question title, `▲` score, `✓` answered count & tags           | Full summary                                                |
+| **npm & PyPI**     | `npmjs.com/package/...`, `pypi.org/project/...` | Package version, license & description                         | Copyable `npm install` / `pip install` block                |
+| **Wikipedia**      | `*.wikipedia.org/wiki/<title>`                  | Clean REST summary extract & thumbnail                         | Summary + hero image                                        |
+| **Reddit**         | `reddit.com/r/<sub>/...`                        | `oEmbed` post title or clean `r/<sub>` fallback + favicon      | Summary & link                                              |
+| **📄 PDF**         | `*.pdf`                                         | Framed PDF document sheet card preview                         | Full-height PDF viewer + Google Docs viewer fallback toggle |
+| **🖼 Direct Image** | `*.png`, `*.jpg`, `*.webp`, `*.gif`             | Renders image directly in card                                 | Full-size image viewer                                      |
+| **🌐 Any Webpage** | Blogs, docs, articles                           | Open Graph / Twitter / `<title>`, description & favicon        | Hero preview + 1-click **Live webpage preview** toggle      |
 
 ---
 
 ## 🚀 Quick Start (Under 5 Minutes)
 
 ### Prerequisites
+
 - **Node.js 18+** and **npm**
 - A free **[Convex](https://convex.dev)** account
 
 ### 1. Clone and install
+
 ```bash
 git clone https://github.com/your-username/stash.git
 cd stash
@@ -108,19 +115,25 @@ npm install
 ```
 
 ### 2. Provision your Convex backend
+
 ```bash
 npx convex dev
 ```
+
 Sign in when prompted. Convex creates your project, generates `convex/_generated/`, pushes the schema/functions/crons, and writes `VITE_CONVEX_URL` to `.env.local`.
 
 ### 3. Start the frontend
+
 In a second terminal:
+
 ```bash
 npm run dev
 ```
+
 Open the local URL (usually `http://localhost:5173`).
 
 ### 4. Create your owner account
+
 1. On first launch, create your username and password (`8+` characters).
 2. The **first account** becomes the owner; sign-ups lock automatically afterward.
 3. On the welcome screen, optionally check **Explore with sample items** (or toggle **Load / Unload sample items** anytime in **⚙ Settings**).
@@ -130,18 +143,23 @@ Open the local URL (usually `http://localhost:5173`).
 ## ☁️ Deploy to Production
 
 ### 1. Deploy Convex
+
 ```bash
 npx convex deploy
 ```
+
 Copy your production deployment URL (e.g. `https://your-app.convex.cloud`).
 
 ### 2. Deploy the Frontend
+
 Deploy `dist/` to **Vercel**, **Netlify**, or **Cloudflare Pages**:
+
 - **Build command:** `npm run build`
 - **Output directory:** `dist`
 - **Environment variable:** `VITE_CONVEX_URL=https://your-app.convex.cloud`
 
 ### 3. Install as a PWA
+
 - **Android Chrome / Desktop Chrome & Edge:** Click the in-app **Install** banner or use your browser's **Install app** menu.
 - **iOS Safari:** Tap **Share → Add to Home Screen**.
 - **Known platform limit:** Web Share Target (`share_target` in the manifest) works on **Android Chrome** for installed PWAs. **iOS Safari does not support Web Share Target**—use the capture bar or paste button on iOS.
@@ -150,22 +168,22 @@ Deploy `dist/` to **Vercel**, **Netlify**, or **Cloudflare Pages**:
 
 ## ⌨️ Keyboard & Touch Shortcuts
 
-| Shortcut / Gesture | Action |
-| :--- | :--- |
-| `/` | Focus **Search everything** (auto-switches to `All`) |
-| `N` | Focus **Quick capture** |
-| `Shift + Enter` | Expand multi-line note & todo composer (`Ctrl/⌘ + Enter` to save) |
-| `Ctrl/⌘ + V` | Paste link, text, or image anywhere on the page |
-| `Ctrl/⌘ + K` | Open **Command palette** |
-| `J` / `K` | Navigate next / previous card |
-| `Enter` | Open focused card's detail modal |
-| `Space` | Toggle selection on focused card |
-| `P` / `A` / `E` | Pin, archive, or edit focused card |
-| `Delete` / `Backspace` | Move focused card to Trash (with confirmation) |
-| `Right-click` | Open card context menu (desktop) |
-| `Swipe →` / `Swipe ←` | Pin / Archive card (touch devices) |
-| `Esc` | Close modal, menu, selection, or clear search |
-| `?` | Open shortcuts reference |
+| Shortcut / Gesture     | Action                                                            |
+| :--------------------- | :---------------------------------------------------------------- |
+| `/`                    | Focus **Search everything** (auto-switches to `All`)              |
+| `N`                    | Focus **Quick capture**                                           |
+| `Shift + Enter`        | Expand multi-line note & todo composer (`Ctrl/⌘ + Enter` to save) |
+| `Ctrl/⌘ + V`           | Paste link, text, or image anywhere on the page                   |
+| `Ctrl/⌘ + K`           | Open **Command palette**                                          |
+| `J` / `K`              | Navigate next / previous card                                     |
+| `Enter`                | Open focused card's detail modal                                  |
+| `Space`                | Toggle selection on focused card                                  |
+| `P` / `A` / `E`        | Pin, archive, or edit focused card                                |
+| `Delete` / `Backspace` | Move focused card to Trash (with confirmation)                    |
+| `Right-click`          | Open card context menu (desktop)                                  |
+| `Swipe →` / `Swipe ←`  | Pin / Archive card (touch devices)                                |
+| `Esc`                  | Close modal, menu, selection, or clear search                     |
+| `?`                    | Open shortcuts reference                                          |
 
 ---
 
@@ -204,14 +222,14 @@ src/
 
 ## 🛠 Scripts
 
-| Command | Description |
-| :--- | :--- |
-| `npm run dev` | Start Vite dev server |
-| `npm run build` | Typecheck (`tsc -b`) and build production bundle + service worker (`dist/`) |
-| `npm run preview` | Preview production build locally |
-| `npm run typecheck` | Run TypeScript typechecking (`tsc -b --noEmit`) |
-| `npm run lint` | Run ESLint across the repo |
-| `npm test` | Run Vitest unit test suite |
+| Command             | Description                                                                 |
+| :------------------ | :-------------------------------------------------------------------------- |
+| `npm run dev`       | Start Vite dev server                                                       |
+| `npm run build`     | Typecheck (`tsc -b`) and build production bundle + service worker (`dist/`) |
+| `npm run preview`   | Preview production build locally                                            |
+| `npm run typecheck` | Run TypeScript typechecking (`tsc -b --noEmit`)                             |
+| `npm run lint`      | Run ESLint across the repo                                                  |
+| `npm test`          | Run Vitest unit test suite                                                  |
 
 ---
 
@@ -233,3 +251,9 @@ src/
 ## 📄 License
 
 MIT - see [LICENSE](LICENSE).
+
+---
+
+<p align="center">
+  Created by <strong>Hariharen</strong> · <a href="https://hariharen.space">hariharen.space</a>
+</p>
