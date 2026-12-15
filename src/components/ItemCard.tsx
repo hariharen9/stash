@@ -1,4 +1,16 @@
 import { useState, type KeyboardEvent, type MouseEvent } from "react";
+import {
+  Archive,
+  ArchiveRestore,
+  Check,
+  Circle,
+  Copy,
+  ExternalLink,
+  Pencil,
+  RotateCcw,
+  Star,
+  Trash2,
+} from "lucide-react";
 import { useSwipe } from "../hooks/useSwipe";
 import { timeAgo } from "../lib/group";
 import { splitHighlight } from "../lib/search";
@@ -411,7 +423,7 @@ export function ItemCard({
                 aria-label="Restore"
                 onClick={() => onAction("restore", item)}
               >
-                ↺
+                <RotateCcw size={15} strokeWidth={2.5} aria-hidden="true" />
               </button>
               <button
                 type="button"
@@ -421,7 +433,7 @@ export function ItemCard({
                 aria-label="Delete forever"
                 onClick={() => onAction("purge", item)}
               >
-                ✕
+                <Trash2 size={15} strokeWidth={2.5} aria-hidden="true" />
               </button>
             </>
           ) : (
@@ -434,7 +446,8 @@ export function ItemCard({
                 aria-label="Copy"
                 onClick={() => onAction("copy", item)}
               >
-                ⧉ Copy
+                <Copy size={14} strokeWidth={2.6} aria-hidden="true" />
+                <span>Copy</span>
               </button>
               {item.type === "link" && (
                 <button
@@ -445,7 +458,7 @@ export function ItemCard({
                   aria-label="Open"
                   onClick={() => onAction("open", item)}
                 >
-                  ↗
+                  <ExternalLink size={15} strokeWidth={2.5} aria-hidden="true" />
                 </button>
               )}
               <button
@@ -456,7 +469,11 @@ export function ItemCard({
                 aria-label={!item.read ? "Mark read" : "Mark unread"}
                 onClick={() => onAction("read", item)}
               >
-                {!item.read ? "✓" : "○"}
+                {!item.read ? (
+                  <Check size={15} strokeWidth={2.6} aria-hidden="true" />
+                ) : (
+                  <Circle size={15} strokeWidth={2.5} aria-hidden="true" />
+                )}
               </button>
               <button
                 type="button"
@@ -466,7 +483,12 @@ export function ItemCard({
                 aria-label={item.pinned ? "Unpin" : "Pin"}
                 onClick={() => onAction("pin", item)}
               >
-                {item.pinned ? "★" : "☆"}
+                <Star
+                  size={15}
+                  strokeWidth={2.5}
+                  fill={item.pinned ? "currentColor" : "none"}
+                  aria-hidden="true"
+                />
               </button>
               <button
                 type="button"
@@ -476,7 +498,11 @@ export function ItemCard({
                 aria-label={item.archived ? "Restore" : "Archive"}
                 onClick={() => runWithExit("arch")}
               >
-                ▣
+                {item.archived ? (
+                  <ArchiveRestore size={15} strokeWidth={2.5} aria-hidden="true" />
+                ) : (
+                  <Archive size={15} strokeWidth={2.5} aria-hidden="true" />
+                )}
               </button>
               <button
                 type="button"
@@ -486,7 +512,7 @@ export function ItemCard({
                 aria-label="Edit"
                 onClick={() => onAction("edit", item)}
               >
-                ✎
+                <Pencil size={15} strokeWidth={2.5} aria-hidden="true" />
               </button>
               <button
                 type="button"
@@ -496,7 +522,7 @@ export function ItemCard({
                 aria-label="Delete"
                 onClick={() => onAction("del", item)}
               >
-                ✕
+                <Trash2 size={15} strokeWidth={2.5} aria-hidden="true" />
               </button>
             </>
           )}

@@ -1,3 +1,4 @@
+import { Copy, ExternalLink, Pencil, Star } from "lucide-react";
 import type { StashItem } from "../lib/types";
 import type { CardAction } from "../components/ItemCard";
 import {
@@ -155,29 +156,42 @@ export function DetailSheet({
       <div className="detail-foot">
         <button
           type="button"
-          className="btn"
+          className="btn icon-btn"
           onClick={() => onAction("copy", item)}
         >
-          ⧉ Copy
+          <Copy size={15} strokeWidth={2.5} aria-hidden="true" />
+          <span>Copy</span>
         </button>
         {item.type === "link" && (
           <button
             type="button"
-            className="btn"
+            className="btn icon-btn"
             onClick={() => onAction("open", item)}
           >
-            ↗ Open
+            <ExternalLink size={15} strokeWidth={2.5} aria-hidden="true" />
+            <span>Open</span>
           </button>
         )}
         <button
           type="button"
-          className="btn"
+          className="btn icon-btn"
           onClick={() => onAction("pin", item)}
         >
-          {item.pinned ? "★ Unpin" : "☆ Pin"}
+          <Star
+            size={15}
+            strokeWidth={2.5}
+            fill={item.pinned ? "currentColor" : "none"}
+            aria-hidden="true"
+          />
+          <span>{item.pinned ? "Unpin" : "Pin"}</span>
         </button>
-        <button type="button" className="btn" onClick={() => onEdit(item)}>
-          ✎ Edit
+        <button
+          type="button"
+          className="btn icon-btn"
+          onClick={() => onEdit(item)}
+        >
+          <Pencil size={15} strokeWidth={2.5} aria-hidden="true" />
+          <span>Edit</span>
         </button>
         <span className="sp" />
         <button type="button" className="btn pri" onClick={onClose}>

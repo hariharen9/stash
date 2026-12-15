@@ -1,3 +1,5 @@
+import { Archive, Hash, Star, Trash2 } from "lucide-react";
+
 interface BulkBarProps {
   selectedCount: number;
   onPin: () => void;
@@ -23,39 +25,39 @@ export function BulkBar({
         <span className="sp" />
         <button
           type="button"
-          className="btn"
+          className="btn icon-btn"
           aria-label="Pin selected"
           title="Pin"
           onClick={onPin}
         >
-          ★
+          <Star size={16} strokeWidth={2.5} aria-hidden="true" />
         </button>
         <button
           type="button"
-          className="btn"
+          className="btn icon-btn"
           aria-label="Archive selected"
           title="Archive"
           onClick={onArchive}
         >
-          ▣
+          <Archive size={16} strokeWidth={2.5} aria-hidden="true" />
         </button>
         <button
           type="button"
-          className="btn"
+          className="btn icon-btn"
           aria-label="Tag selected"
           title="Add tag"
           onClick={onTag}
         >
-          #
+          <Hash size={16} strokeWidth={2.5} aria-hidden="true" />
         </button>
         <button
           type="button"
-          className="btn"
+          className="btn icon-btn"
           aria-label="Delete selected"
           title="Delete"
           onClick={onDelete}
         >
-          ✕
+          <Trash2 size={16} strokeWidth={2.5} aria-hidden="true" />
         </button>
         <button type="button" className="btn pri" onClick={onDone}>
           Done

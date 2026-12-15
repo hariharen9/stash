@@ -1,4 +1,5 @@
 import { useEffect, useRef, type RefObject } from "react";
+import { Command, Contrast, Settings } from "lucide-react";
 import { ConnectionDot } from "./ConnectionDot";
 import { SearchBar } from "./SearchBar";
 
@@ -58,30 +59,30 @@ export function Header({
             />
             <button
               type="button"
-              className="btn"
+              className="btn icon-btn"
               aria-label="Command palette"
               title="Command palette (Ctrl/⌘ K)"
               onClick={onOpenPalette}
             >
-              ⌘
+              <Command size={18} strokeWidth={2.5} aria-hidden="true" />
             </button>
             <button
               type="button"
-              className="btn"
+              className="btn icon-btn"
               aria-label="Switch theme"
               title="Theme: auto → light → dark"
               onClick={onCycleTheme}
             >
-              ◐
+              <Contrast size={18} strokeWidth={2.5} aria-hidden="true" />
             </button>
             <button
               type="button"
-              className="btn"
+              className="btn icon-btn"
               aria-label="Settings"
               title="Settings"
               onClick={onOpenSettings}
             >
-              ⚙
+              <Settings size={18} strokeWidth={2.5} aria-hidden="true" />
             </button>
           </div>
         </div>
