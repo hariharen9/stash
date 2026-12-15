@@ -352,6 +352,19 @@ main {
   cursor: pointer;
 }
 
+.thumb.thumb-rich {
+  height: auto;
+  aspect-ratio: 16 / 9;
+  max-height: 200px;
+  background-image: none;
+}
+
+.grid .thumb.thumb-rich {
+  height: auto;
+  aspect-ratio: 16 / 9;
+  max-height: 160px;
+}
+
 .card > img {
   width: 100%;
   max-height: 260px;

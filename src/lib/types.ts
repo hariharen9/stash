@@ -39,6 +39,8 @@ export interface StashItem {
   loading?: boolean;
   /** True while item is queued offline in IndexedDB */
   pending?: boolean;
+  /** True for opt-in sample/demo items */
+  isSeed?: boolean;
 }
 
 export interface StashSettings {

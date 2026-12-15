@@ -27,6 +27,7 @@ export default defineSchema({
     read: v.boolean(),
     trashedAt: v.optional(v.number()),
     loading: v.optional(v.boolean()),
+    isSeed: v.optional(v.boolean()),
     searchText: v.string(),
     createdAt: v.number(),
     updatedAt: v.number(),
@@ -34,6 +35,7 @@ export default defineSchema({
     .index("by_owner_created", ["ownerId", "createdAt"])
     .index("by_owner_pinned", ["ownerId", "pinned"])
     .index("by_owner_url", ["ownerId", "url"])
+    .index("by_owner_seed", ["ownerId", "isSeed"])
     .index("by_trashed", ["trashedAt"])
     .searchIndex("search_items", {
       searchField: "searchText",

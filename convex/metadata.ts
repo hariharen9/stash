@@ -13,21 +13,26 @@ function decodeHtmlEntities(input: string): string {
     .trim();
 }
 
+function getHtmlAttr(tag: string, attrName: string): string | undefined {
+  const re = new RegExp(
+    `(?:^|\\s)${attrName}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'=<>\\x60]+))`,
+    "i",
+  );
+  const m = tag.match(re);
+  if (!m) return undefined;
+  const raw = m[1] ?? m[2] ?? m[3];
+  return raw ? decodeHtmlEntities(raw.replace(/\/$/, "")) : undefined;
+}
+
 function extractMeta(html: string, attrName: string, attrValue: string): string | undefined {
-  const escaped = attrValue.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const patterns = [
-    new RegExp(
-      `<meta[^>]*${attrName}\\s*=\\s*["']${escaped}["'][^>]*content\\s*=\\s*["']([^"']*)["'][^>]*>`,
-      "i",
-    ),
-    new RegExp(
-      `<meta[^>]*content\\s*=\\s*["']([^"']*)["'][^>]*${attrName}\\s*=\\s*["']${escaped}["'][^>]*>`,
-      "i",
-    ),
-  ];
-  for (const re of patterns) {
-    const m = html.match(re);
-    if (m?.[1]) return decodeHtmlEntities(m[1]);
+  const target = attrValue.toLowerCase();
+  const tags = html.match(/<meta\b[^>]*>/gi) ?? [];
+  for (const tag of tags) {
+    const val = getHtmlAttr(tag, attrName);
+    if (val && val.toLowerCase() === target) {
+      const content = getHtmlAttr(tag, "content");
+      if (content) return content;
+    }
   }
   return undefined;
 }
@@ -40,12 +45,15 @@ function extractTitleTag(html: string): string | undefined {
 }
 
 function extractIconHref(html: string): string | undefined {
-  const m = html.match(
-    /<link[^>]*rel\s*=\s*["'][^"']*icon[^"']*["'][^>]*href\s*=\s*["']([^"']+)["'][^>]*>/i,
-  ) ?? html.match(
-    /<link[^>]*href\s*=\s*["']([^"']+)["'][^>]*rel\s*=\s*["'][^"']*icon[^"']*["'][^>]*>/i,
-  );
-  return m?.[1]?.trim();
+  const links = html.match(/<link\b[^>]*>/gi) ?? [];
+  for (const tag of links) {
+    const rel = getHtmlAttr(tag, "rel")?.toLowerCase() ?? "";
+    if (rel.includes("icon")) {
+      const href = getHtmlAttr(tag, "href");
+      if (href) return href.trim();
+    }
+  }
+  return undefined;
 }
 
 function resolveMaybeUrl(raw: string | undefined, baseUrl: string): string | undefined {

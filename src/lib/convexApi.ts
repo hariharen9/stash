@@ -26,6 +26,7 @@ export interface ConvexItemDoc {
   read: boolean;
   trashedAt?: number;
   loading?: boolean;
+  isSeed?: boolean;
   searchText: string;
   createdAt: number;
   updatedAt: number;
@@ -145,9 +146,14 @@ export const convexApi = {
   },
   seed: {
     demo: makeFunctionReference<
-      "mutation",
+      "action",
       Record<string, never>,
       { count: number }
     >("seed:demo"),
+    clearDemo: makeFunctionReference<
+      "mutation",
+      Record<string, never>,
+      { removed: number }
+    >("seed:clearDemo"),
   },
 };

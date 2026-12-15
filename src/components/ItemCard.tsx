@@ -193,7 +193,7 @@ export function ItemCard({
       {item.type === "link" && (
         <>
           <div
-            className="thumb"
+            className={`thumb${item.thumbnailUrl && !thumbFailed ? " thumb-rich" : ""}`}
             style={{ backgroundColor: colorForString(site || "?") }}
           >
             {item.thumbnailUrl && !thumbFailed ? (

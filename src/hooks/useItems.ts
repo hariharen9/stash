@@ -29,6 +29,7 @@ function docToItem(doc: ConvexItemDoc): StashItem {
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
     loading: doc.loading,
+    isSeed: doc.isSeed,
   });
 }
 

@@ -2,10 +2,12 @@ import { ACCENT_PALETTE, type StashSettings } from "../lib/types";
 
 interface SettingsSheetProps {
   settings: StashSettings;
+  hasSampleItems: boolean;
   onUpdate: (patch: Partial<StashSettings>) => void;
   onOpenPalette: () => void;
   onCopyExport: () => void;
   onLoadSamples: () => void;
+  onUnloadSamples: () => void;
   onSignOut: () => void;
   onClose: () => void;
 }
@@ -13,10 +15,12 @@ interface SettingsSheetProps {
 /** Settings sheet for theme, accent, density, sort, image storage, export, sample data, and sign out. */
 export function SettingsSheet({
   settings,
+  hasSampleItems,
   onUpdate,
   onOpenPalette,
   onCopyExport,
   onLoadSamples,
+  onUnloadSamples,
   onSignOut,
   onClose,
 }: SettingsSheetProps) {
@@ -150,9 +154,15 @@ export function SettingsSheet({
         <button type="button" className="btn" onClick={onCopyExport}>
           Copy export
         </button>
-        <button type="button" className="btn" onClick={onLoadSamples}>
-          Load sample items
-        </button>
+        {hasSampleItems ? (
+          <button type="button" className="btn" onClick={onUnloadSamples}>
+            Unload sample items
+          </button>
+        ) : (
+          <button type="button" className="btn" onClick={onLoadSamples}>
+            Load sample items
+          </button>
+        )}
         <button type="button" className="btn" onClick={onSignOut}>
           Sign out
         </button>

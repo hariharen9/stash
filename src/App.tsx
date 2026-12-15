@@ -7,7 +7,7 @@ import {
   type FormEvent,
   type MouseEvent,
 } from "react";
-import { useConvexAuth, useMutation } from "convex/react";
+import { useAction, useConvexAuth, useMutation } from "convex/react";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { AuthScreen } from "./components/AuthScreen";
 import { BulkBar } from "./components/BulkBar";
@@ -103,16 +103,26 @@ export function App() {
   // Direct Convex mutations used when flushing the offline queue
   const rawCreateMutation = useMutation(convexApi.items.create);
   const rawGenerateUploadUrl = useMutation(convexApi.files.generateUploadUrl);
-  const seedDemoMutation = useMutation(convexApi.seed.demo);
+  const seedDemoAction = useAction(convexApi.seed.demo);
+  const clearDemoMutation = useMutation(convexApi.seed.clearDemo);
 
   const handleLoadSamples = useCallback(async () => {
     try {
-      const res = await seedDemoMutation({});
+      const res = await seedDemoAction({});
       showToast(`Loaded ${res.count} sample items ✓`);
     } catch {
       showToast("Couldn’t load sample items");
     }
-  }, [seedDemoMutation, showToast]);
+  }, [seedDemoAction, showToast]);
+
+  const handleUnloadSamples = useCallback(async () => {
+    try {
+      const res = await clearDemoMutation({});
+      showToast(`Removed ${res.removed} sample items ✓`);
+    } catch {
+      showToast("Couldn’t unload sample items");
+    }
+  }, [clearDemoMutation, showToast]);
 
   const syncQueuedItem = useCallback(
     async (queued: QueuedSave) => {
@@ -677,12 +687,17 @@ export function App() {
         {activeSheet?.kind === "settings" && (
           <SettingsSheet
             settings={settings}
+            hasSampleItems={items.some((i) => i.isSeed)}
             onUpdate={(patch) => void updateSettings(patch)}
             onOpenPalette={() => setActiveSheet({ kind: "palette" })}
             onCopyExport={() => void handleCopyExport()}
             onLoadSamples={() => {
               setActiveSheet(null);
               void handleLoadSamples();
+            }}
+            onUnloadSamples={() => {
+              setActiveSheet(null);
+              void handleUnloadSamples();
             }}
             onSignOut={() => {
               setActiveSheet(null);
