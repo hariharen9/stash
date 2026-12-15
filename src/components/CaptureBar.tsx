@@ -1,9 +1,16 @@
-import { useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+  type RefObject,
+} from "react";
 import { burstConfetti } from "../lib/confetti";
 
 const PLACEHOLDERS = [
   "Paste a link…",
-  "Type a quick note…",
+  "Type a quick note (add #tags inline)…",
   "Drop an image…",
   "Save anything for later…",
 ];
@@ -11,19 +18,23 @@ const PLACEHOLDERS = [
 interface CaptureBarProps {
   inputRef: RefObject<HTMLInputElement>;
   imageStorageEnabled: boolean;
+  existingTags: string[];
   onCaptureText: (text: string) => void;
   onCaptureImages: (files: File[]) => void;
 }
 
-/** Persistent capture bar (bottom on mobile, sticky top on desktop). */
+/** Persistent capture bar with instant 1-line save and expandable multi-line todo/tag composer. */
 export function CaptureBar({
   inputRef,
   imageStorageEnabled,
+  existingTags,
   onCaptureText,
   onCaptureImages,
 }: CaptureBarProps) {
   const [value, setValue] = useState("");
+  const [expanded, setExpanded] = useState(false);
   const [placeholderIdx, setPlaceholderIdx] = useState(0);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const submitBtnRef = useRef<HTMLButtonElement>(null);
 
@@ -36,12 +47,60 @@ export function CaptureBar({
     return () => window.clearInterval(timer);
   }, [inputRef]);
 
-  const handleSubmit = (ev: FormEvent<HTMLFormElement>) => {
-    ev.preventDefault();
+  useEffect(() => {
+    if (expanded) {
+      textareaRef.current?.focus();
+    }
+  }, [expanded]);
+
+  const submitValue = () => {
     if (!value.trim()) return;
     burstConfetti(submitBtnRef.current);
     onCaptureText(value);
     setValue("");
+    setExpanded(false);
+  };
+
+  const handleSubmit = (ev: FormEvent<HTMLFormElement>) => {
+    ev.preventDefault();
+    submitValue();
+  };
+
+  const handleInputKeyDown = (ev: KeyboardEvent<HTMLInputElement>) => {
+    if (ev.key === "Enter" && ev.shiftKey) {
+      ev.preventDefault();
+      setValue((v) => (v ? `${v}\n` : ""));
+      setExpanded(true);
+    }
+  };
+
+  const handleTextareaKeyDown = (ev: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (ev.key === "Enter" && (ev.metaKey || ev.ctrlKey)) {
+      ev.preventDefault();
+      submitValue();
+    }
+  };
+
+  const insertTodo = () => {
+    if (!expanded) setExpanded(true);
+    setValue((prev) => {
+      const needsNewline = prev.length > 0 && !prev.endsWith("\n");
+      return `${prev}${needsNewline ? "\n" : ""}- [ ] `;
+    });
+    window.setTimeout(() => textareaRef.current?.focus(), 0);
+  };
+
+  const appendTag = (tag: string) => {
+    setValue((prev) => {
+      const token = `#${tag}`;
+      if (new RegExp(`(^|\\s)${token}(\\s|$)`, "i").test(prev)) return prev;
+      const needsSpace = prev.length > 0 && !/\s$/.test(prev);
+      return `${prev}${needsSpace ? " " : ""}${token} `;
+    });
+    window.setTimeout(() => {
+      if (expanded) textareaRef.current?.focus();
+      else inputRef.current?.focus();
+    }, 0);
   };
 
   return (
@@ -49,19 +108,41 @@ export function CaptureBar({
       <div className="cap-hint">
         <b>Quick capture</b>
         <span className="mut">
-          Paste anywhere · drop files · <kbd>N</kbd>
+          Paste anywhere · #tags inline · Shift+↵ for multi-line · <kbd>N</kbd>
         </span>
       </div>
       <form onSubmit={handleSubmit}>
-        <input
-          ref={inputRef}
-          id="in"
-          placeholder={PLACEHOLDERS[placeholderIdx]}
-          autoComplete="off"
-          enterKeyHint="send"
-          value={value}
-          onChange={(ev) => setValue(ev.target.value)}
-        />
+        {expanded ? (
+          <textarea
+            ref={textareaRef}
+            className="cap-area"
+            rows={4}
+            placeholder={"Write a note, - [ ] todo list, or paste a link…\nAdd #tags anywhere (Ctrl/⌘ + ↵ to save)"}
+            value={value}
+            onChange={(ev) => setValue(ev.target.value)}
+            onKeyDown={handleTextareaKeyDown}
+          />
+        ) : (
+          <input
+            ref={inputRef}
+            id="in"
+            placeholder={PLACEHOLDERS[placeholderIdx]}
+            autoComplete="off"
+            enterKeyHint="send"
+            value={value}
+            onChange={(ev) => setValue(ev.target.value)}
+            onKeyDown={handleInputKeyDown}
+          />
+        )}
+        <button
+          type="button"
+          className={`btn${expanded ? " on" : ""}`}
+          aria-label={expanded ? "Collapse editor" : "Multi-line note & todos"}
+          title={expanded ? "Collapse editor" : "Multi-line note & todos"}
+          onClick={() => setExpanded((e) => !e)}
+        >
+          ☐
+        </button>
         <button
           type="button"
           className="btn"
@@ -100,6 +181,31 @@ export function CaptureBar({
           Save
         </button>
       </form>
+
+      {expanded && (
+        <div className="cap-tools">
+          <button
+            type="button"
+            className="tag cap-tool-btn"
+            onClick={insertTodo}
+          >
+            + ☐ Todo
+          </button>
+          {existingTags.slice(0, 8).map((t) => (
+            <button
+              key={t}
+              type="button"
+              className="tag cap-tool-btn"
+              onClick={() => appendTag(t)}
+            >
+              +#{t}
+            </button>
+          ))}
+          <span className="sp" />
+          <span className="mut">Ctrl/⌘ + ↵ to save</span>
+        </div>
+      )}
+
       {!imageStorageEnabled && (
         <div className="cap-disabled">
           Images disabled in Settings — links and notes still work.

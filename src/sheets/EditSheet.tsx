@@ -60,7 +60,23 @@ export function EditSheet({
           />
         </>
       )}
-      <label htmlFor="edit-text">{item.type === "text" ? "Text" : "Note"}</label>
+      <div className="row" style={{ marginBottom: "4px" }}>
+        <label htmlFor="edit-text">{item.type === "text" ? "Text" : "Note"}</label>
+        <span className="sp" />
+        <button
+          type="button"
+          className="tag"
+          style={{ background: "none" }}
+          onClick={() =>
+            setText((prev) => {
+              const nl = prev.length > 0 && !prev.endsWith("\n") ? "\n" : "";
+              return `${prev}${nl}- [ ] `;
+            })
+          }
+        >
+          + ☐ Add todo
+        </button>
+      </div>
       <textarea
         id="edit-text"
         className="fld"

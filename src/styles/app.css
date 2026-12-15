@@ -216,11 +216,28 @@ main {
   gap: 8px;
 }
 
-.cap input {
+.cap input,
+.cap .cap-area {
   flex: 1;
   min-width: 0;
   box-shadow: var(--sh);
   padding: 12px;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  background: var(--card);
+  resize: vertical;
+}
+
+.cap-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.cap-tool-btn {
+  background: var(--card);
 }
 
 .chips {

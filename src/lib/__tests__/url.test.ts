@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  extractInlineTags,
   fallbackTitleFromUrl,
   getHostname,
   isUrl,
@@ -31,5 +32,16 @@ describe("url helpers", () => {
       "Hello world post",
     );
     expect(fallbackTitleFromUrl("https://example.com/")).toBe("example.com");
+  });
+
+  it("extracts standalone #tags without breaking URL fragments", () => {
+    expect(extractInlineTags("https://react.dev/learn#hooks #dev #react")).toEqual({
+      cleanText: "https://react.dev/learn#hooks",
+      tags: ["dev", "react"],
+    });
+    expect(extractInlineTags("Buy milk\n- [ ] eggs #groceries")).toEqual({
+      cleanText: "Buy milk\n- [ ] eggs",
+      tags: ["groceries"],
+    });
   });
 });

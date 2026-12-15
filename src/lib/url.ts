@@ -41,3 +41,24 @@ export function colorForString(s: string): string {
   const sum = [...String(s)].reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
   return THUMB_COLORS[sum % THUMB_COLORS.length];
 }
+
+/**
+ * Extract standalone #tags (preceded by start or whitespace) from captured text
+ * without touching URL fragments like https://example.com#section.
+ */
+export function extractInlineTags(input: string): {
+  cleanText: string;
+  tags: string[];
+} {
+  const found = new Set<string>();
+  const cleaned = input
+    .replace(/(^|\s)#([a-z0-9_-]{1,32})(?=\s|$)/gi, (_match, prefix, tag) => {
+      found.add(String(tag).toLowerCase());
+      return prefix;
+    })
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/[ \t]{2,}/g, " ")
+    .trim();
+
+  return { cleanText: cleaned, tags: [...found] };
+}

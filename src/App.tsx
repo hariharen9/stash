@@ -584,6 +584,7 @@ export function App() {
             <CaptureBar
               inputRef={captureRef}
               imageStorageEnabled={settings.imageStorageEnabled}
+              existingTags={existingTags}
               onCaptureText={(t) => void captureText(t)}
               onCaptureImages={(files) => {
                 if (files.length === 0) {

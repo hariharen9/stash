@@ -5,6 +5,7 @@ import {
   type QueuedSave,
 } from "../lib/offlineQueue";
 import {
+  extractInlineTags,
   fallbackTitleFromUrl,
   getHostname,
   isUrl,
@@ -53,8 +54,11 @@ export function useCapture({
 
   const captureText = useCallback(
     async (raw: string, customSuccessMsg?: string) => {
-      const trimmed = (raw || "").trim();
-      if (!trimmed || !enabled) return;
+      const { cleanText: trimmed, tags: inlineTags } = extractInlineTags(
+        raw || "",
+      );
+      if (!trimmed && inlineTags.length === 0) return;
+      if (!enabled) return;
 
       const now = Date.now();
       if (isUrl(trimmed)) {
@@ -77,7 +81,7 @@ export function useCapture({
             url,
             title: fallbackTitleFromUrl(url),
             siteName,
-            tags: [],
+            tags: inlineTags,
             createdAt: now,
           });
           onItemSaved?.(localId);
@@ -91,7 +95,7 @@ export function useCapture({
             text: "",
             url,
             siteName,
-            tags: [],
+            tags: inlineTags,
           });
           onItemSaved?.(res.id);
           if (res.duplicate) {
@@ -110,7 +114,7 @@ export function useCapture({
             url,
             title: fallbackTitleFromUrl(url),
             siteName,
-            tags: [],
+            tags: inlineTags,
             createdAt: now,
           });
           onItemSaved?.(localId);
@@ -119,14 +123,15 @@ export function useCapture({
         return;
       }
 
-      // Plain text note
+      // Plain text / checklist note
+      const noteText = trimmed || raw.trim();
       if (!isOnline) {
         const localId = `q-${now}-${Math.random().toString(36).slice(2)}`;
         await enqueueOffline({
           localId,
           type: "text",
-          text: trimmed,
-          tags: [],
+          text: noteText,
+          tags: inlineTags,
           createdAt: now,
         });
         onItemSaved?.(localId);
@@ -137,8 +142,8 @@ export function useCapture({
       try {
         const res = await createItem({
           type: "text",
-          text: trimmed,
-          tags: [],
+          text: noteText,
+          tags: inlineTags,
         });
         onItemSaved?.(res.id);
         onToast(customSuccessMsg ?? "Saved ✓");
@@ -147,8 +152,8 @@ export function useCapture({
         await enqueueOffline({
           localId,
           type: "text",
-          text: trimmed,
-          tags: [],
+          text: noteText,
+          tags: inlineTags,
           createdAt: now,
         });
         onItemSaved?.(localId);
