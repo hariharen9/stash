@@ -2,13 +2,8 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import {
-  internalMutation,
-  mutation,
-  query,
-  type MutationCtx,
-  type QueryCtx,
-} from "./_generated/server";
+import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { isOwnerUser } from "./users";
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -124,6 +119,11 @@ export const create = mutation({
   },
   handler: async (ctx, args) => {
     const userId = await requireOwner(ctx);
+    if (args.type === "image" || args.imageStorageId !== undefined) {
+      if (!(await isOwnerUser(ctx, userId))) {
+        throw new Error("Image uploads are only enabled for the instance owner");
+      }
+    }
     const now = args.createdAt ?? Date.now();
 
     if (args.type === "link" && args.url) {

@@ -7,7 +7,7 @@ import {
   type FormEvent,
   type MouseEvent,
 } from "react";
-import { useAction, useConvexAuth, useMutation } from "convex/react";
+import { useAction, useConvexAuth, useMutation, useQuery } from "convex/react";
 import { useAuthActions } from "@convex-dev/auth/react";
 import Lenis from "lenis";
 import { AuthScreen } from "./components/AuthScreen";
@@ -109,6 +109,10 @@ export function App() {
 
   const { settings, settingsLoaded, updateSettings } =
     useSettings(isAuthenticated);
+  const me = useQuery(convexApi.users.me, isAuthenticated ? {} : "skip");
+  const isOwner = me?.isOwner ?? false;
+  const imagesOwnerOnly = me !== undefined && !isOwner;
+  const canUploadImages = isOwner && settings.imageStorageEnabled;
 
   // Direct Convex mutations used when flushing the offline queue
   const rawCreateMutation = useMutation(convexApi.items.create);
@@ -250,7 +254,8 @@ export function App() {
   const { isDragging, captureText, captureImage } = useCapture({
     enabled: isAuthenticated,
     isOnline,
-    imageStorageEnabled: settings.imageStorageEnabled,
+    imageStorageEnabled: canUploadImages,
+    imagesOwnerOnly,
     items,
     createItem,
     uploadImageBlob,
@@ -645,12 +650,17 @@ export function App() {
           ) : (
             <CaptureBar
               inputRef={captureRef}
-              imageStorageEnabled={settings.imageStorageEnabled}
+              imageStorageEnabled={canUploadImages}
+              imagesOwnerOnly={imagesOwnerOnly}
               existingTags={existingTags}
               onCaptureText={(t) => void captureText(t)}
               onCaptureImages={(files) => {
                 if (files.length === 0) {
-                  showToast("Image storage is off (see Settings)");
+                  showToast(
+                    imagesOwnerOnly
+                      ? "Image uploads are owner-only on this hosted instance"
+                      : "Image storage is off (see Settings)",
+                  );
                   return;
                 }
                 files.forEach((f) => void captureImage(f));
@@ -786,6 +796,7 @@ export function App() {
         {activeSheet?.kind === "settings" && (
           <SettingsSheet
             settings={settings}
+            isOwner={isOwner}
             hasSampleItems={items.some((i) => i.isSeed)}
             onUpdate={(patch) => void updateSettings(patch)}
             onOpenPalette={() => setActiveSheet({ kind: "palette" })}

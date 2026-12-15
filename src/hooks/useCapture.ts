@@ -17,6 +17,7 @@ export interface UseCaptureOptions {
   enabled: boolean;
   isOnline: boolean;
   imageStorageEnabled: boolean;
+  imagesOwnerOnly?: boolean;
   items: StashItem[];
   createItem: (payload: {
     type: "text" | "link" | "image";
@@ -42,6 +43,7 @@ export function useCapture({
   enabled,
   isOnline,
   imageStorageEnabled,
+  imagesOwnerOnly = false,
   items,
   createItem,
   uploadImageBlob,
@@ -167,7 +169,11 @@ export function useCapture({
     async (file: File, noteText = "") => {
       if (!enabled) return;
       if (!imageStorageEnabled) {
-        onToast("Image storage is off (see Settings)");
+        onToast(
+          imagesOwnerOnly
+            ? "Image uploads are owner-only on this hosted instance"
+            : "Image storage is off (see Settings)",
+        );
         return;
       }
 
@@ -232,6 +238,7 @@ export function useCapture({
     [
       enabled,
       imageStorageEnabled,
+      imagesOwnerOnly,
       isOnline,
       enqueueOffline,
       uploadImageBlob,

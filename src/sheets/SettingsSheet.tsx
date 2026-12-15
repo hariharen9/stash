@@ -14,6 +14,7 @@ import { ACCENT_PALETTE, type StashSettings } from "../lib/types";
 
 interface SettingsSheetProps {
   settings: StashSettings;
+  isOwner: boolean;
   hasSampleItems: boolean;
   onUpdate: (patch: Partial<StashSettings>) => void;
   onOpenPalette: () => void;
@@ -27,6 +28,7 @@ interface SettingsSheetProps {
 /** Redesigned neobrutalist Settings modal with grouped cards and clear actions. */
 export function SettingsSheet({
   settings,
+  isOwner,
   hasSampleItems,
   onUpdate,
   onOpenPalette,
@@ -157,19 +159,25 @@ export function SettingsSheet({
         <div className="set-row">
           <div>
             <div className="set-lbl">Image storage</div>
-            <div className="set-sub">Resize ≤ 1600 px WebP to Convex</div>
+            <div className="set-sub">
+              {isOwner
+                ? "Resize ≤ 1600 px WebP to Convex"
+                : "Owner-only on this hosted instance"}
+            </div>
           </div>
           <div className="set-seg">
             <button
               type="button"
-              className={`btn set-seg-btn${settings.imageStorageEnabled ? " pri" : ""}`}
+              className={`btn set-seg-btn${isOwner && settings.imageStorageEnabled ? " pri" : ""}`}
+              disabled={!isOwner}
               onClick={() => onUpdate({ imageStorageEnabled: true })}
             >
               On
             </button>
             <button
               type="button"
-              className={`btn set-seg-btn${!settings.imageStorageEnabled ? " pri" : ""}`}
+              className={`btn set-seg-btn${!isOwner || !settings.imageStorageEnabled ? " pri" : ""}`}
+              disabled={!isOwner}
               onClick={() => onUpdate({ imageStorageEnabled: false })}
             >
               Off

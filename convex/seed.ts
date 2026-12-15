@@ -1,6 +1,6 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
-import { internal } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import {
   action,
   internalMutation,
@@ -283,7 +283,10 @@ export const insertDemoItems = internalMutation({
       },
     ];
 
+    let insertedCount = 0;
     for (const s of samples) {
+      if (s.type === "image" && !args.imageStorageId) continue;
+      insertedCount++;
       const createdAt = now - s.h * HOUR;
       const id = await ctx.db.insert("items", {
         ownerId,
@@ -324,11 +327,11 @@ export const insertDemoItems = internalMutation({
       }
     }
 
-    return { count: samples.length };
+    return { count: insertedCount };
   },
 });
 
-/** Load rich sample items (founder links + all supported link types, notes, checklist, image, archived, trashed). */
+/** Load rich sample items (founder links + all supported link types, notes, checklist, and image for owner). */
 export const demo = action({
   args: {},
   handler: async (ctx): Promise<{ count: number }> => {
@@ -337,12 +340,19 @@ export const demo = action({
       throw new Error("Sign in first before loading sample items.");
     }
 
-    const blob = new Blob([SAMPLE_SVG], { type: "image/svg+xml" });
-    const imageStorageId = await ctx.storage.store(blob);
+    const me = await ctx.runQuery(api.users.me, {});
+    let imageStorageId: Id<"_storage"> | undefined;
+    let imageBytes: number | undefined;
+
+    if (me?.isOwner) {
+      const blob = new Blob([SAMPLE_SVG], { type: "image/svg+xml" });
+      imageStorageId = await ctx.storage.store(blob);
+      imageBytes = blob.size;
+    }
 
     return await ctx.runMutation(internal.seed.insertDemoItems, {
       imageStorageId,
-      imageBytes: blob.size,
+      imageBytes,
     });
   },
 });

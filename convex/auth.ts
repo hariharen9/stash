@@ -2,6 +2,7 @@ import { setupConvexAuth } from "@convex-dev/auth/server";
 import { setupUsernamePassword } from "@convex-dev/auth/methods/username-password/server";
 import { components, internal } from "./_generated/api";
 import { query } from "./_generated/server";
+import { getMaxUsers } from "./users";
 
 const auth = setupConvexAuth({ component: components.auth });
 export const { signOut, refreshSession, isAuthenticated } = auth;
@@ -21,8 +22,8 @@ export const {
 export const canSignUp = query({
   args: {},
   handler: async (ctx) => {
-    if (process.env.ALLOW_SIGNUP === "true") return true;
-    const existingUser = await ctx.db.query("users").first();
-    return existingUser === null;
+    const maxUsers = getMaxUsers();
+    const existingUsers = await ctx.db.query("users").collect();
+    return existingUsers.length < maxUsers;
   },
 });

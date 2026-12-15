@@ -5,6 +5,7 @@ export default defineSchema({
   users: defineTable({
     username: v.optional(v.string()),
     name: v.optional(v.string()),
+    role: v.optional(v.union(v.literal("owner"), v.literal("member"))),
   }),
 
   items: defineTable({

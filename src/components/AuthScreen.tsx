@@ -77,13 +77,13 @@ export function AuthScreen() {
 
         <h1>
           {effectiveMode === "signUp"
-            ? "Create your owner account"
+            ? "Create your Stash account"
             : "Sign in to Stash"}
         </h1>
         <p className="mut" style={{ margin: 0 }}>
           {effectiveMode === "signUp"
-            ? "The first account becomes the owner. Sign-ups lock automatically afterwards."
-            : "Save links, notes, and images to your own Convex backend."}
+            ? "Create an account to save links, notes, and checklists (first user is owner; member accounts are text & links only)."
+            : "Save links, notes, and checklists to Stash."}
         </p>
 
         {error && <div className="auth-err">{error}</div>}
@@ -121,7 +121,7 @@ export function AuthScreen() {
             {submitting
               ? "Working…"
               : effectiveMode === "signUp"
-                ? "Create owner account"
+                ? "Create account"
                 : "Sign in"}
           </button>
         </form>
@@ -135,7 +135,7 @@ export function AuthScreen() {
             }
           >
             {effectiveMode === "signIn"
-              ? "First time? Create owner account"
+              ? "New here? Create an account"
               : "Already have an account? Sign in"}
           </button>
         )}

@@ -156,4 +156,11 @@ export const convexApi = {
       { removed: number }
     >("seed:clearDemo"),
   },
+  users: {
+    me: makeFunctionReference<
+      "query",
+      Record<string, never>,
+      { isOwner: boolean } | null
+    >("users:me"),
+  },
 };

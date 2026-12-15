@@ -18,6 +18,7 @@ const PLACEHOLDERS = [
 interface CaptureBarProps {
   inputRef: RefObject<HTMLInputElement>;
   imageStorageEnabled: boolean;
+  imagesOwnerOnly?: boolean;
   existingTags: string[];
   onCaptureText: (text: string) => void;
   onCaptureImages: (files: File[]) => void;
@@ -27,6 +28,7 @@ interface CaptureBarProps {
 export function CaptureBar({
   inputRef,
   imageStorageEnabled,
+  imagesOwnerOnly = false,
   existingTags,
   onCaptureText,
   onCaptureImages,
@@ -141,7 +143,9 @@ export function CaptureBar({
           title={
             imageStorageEnabled
               ? "Add image"
-              : "Image storage is off in Settings"
+              : imagesOwnerOnly
+                ? "Image uploads are owner-only on this hosted instance"
+                : "Image storage is off in Settings"
           }
           style={{ display: "inline-grid", placeItems: "center" }}
           onClick={() => {
@@ -206,7 +210,9 @@ export function CaptureBar({
 
       {!imageStorageEnabled && (
         <div className="cap-disabled">
-          Images disabled in Settings — links and notes still work.
+          {imagesOwnerOnly
+            ? "Image uploads are owner-only on this hosted instance — links and notes work freely."
+            : "Images disabled in Settings — links and notes still work."}
         </div>
       )}
       <input
