@@ -9,6 +9,7 @@ import {
 } from "react";
 import { useAction, useConvexAuth, useMutation } from "convex/react";
 import { useAuthActions } from "@convex-dev/auth/react";
+import Lenis from "lenis";
 import { AuthScreen } from "./components/AuthScreen";
 import { BulkBar } from "./components/BulkBar";
 import { CaptureBar } from "./components/CaptureBar";
@@ -209,6 +210,17 @@ export function App() {
       setActiveSheet((cur) => cur ?? { kind: "onboarding" });
     }
   }, [isAuthenticated, settingsLoaded, settings.onboardingSeen]);
+
+  // Lenis smooth scroll (disabled when user prefers reduced motion)
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const lenis = new Lenis({
+      autoRaf: true,
+      smoothWheel: true,
+      prevent: (node) => Boolean(node.closest(".sheet, .chips, .ctx")),
+    });
+    return () => lenis.destroy();
+  }, []);
 
   // Header scroll shadow
   useEffect(() => {

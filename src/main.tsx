@@ -4,6 +4,7 @@ import { ConvexReactClient } from "convex/react";
 import { ConvexAuthProvider } from "@convex-dev/auth/react";
 import { convexApi } from "./lib/convexApi";
 import { App } from "./App";
+import "lenis/dist/lenis.css";
 import "./styles/tokens.css";
 import "./styles/app.css";
 
