@@ -29,6 +29,7 @@ export function DetailSheet({
   onClose,
 }: DetailSheetProps) {
   const [useDocsViewer, setUseDocsViewer] = useState(false);
+  const [previewPage, setPreviewPage] = useState(false);
   const lines = (item.text || "").split("\n");
   const linkMeta =
     item.type === "link" && item.url ? detectLinkMeta(item.url) : null;
@@ -125,11 +126,48 @@ export function DetailSheet({
         </div>
       ) : (
         item.type === "link" &&
-        item.thumbnailUrl && (
-          <div className="detail-hero">
-            <img src={item.thumbnailUrl} alt="" />
+        item.url &&
+        (previewPage ? (
+          <div className="detail-pdf-wrap">
+            <div className="row" style={{ marginBottom: "6px" }}>
+              <span className="mut">
+                Live preview (some sites block embedding)
+              </span>
+              <span className="sp" />
+              <button
+                type="button"
+                className="tag"
+                style={{ background: "var(--card)" }}
+                onClick={() => setPreviewPage(false)}
+              >
+                Show summary
+              </button>
+            </div>
+            <div className="detail-pdf">
+              <iframe
+                src={item.url}
+                title={item.title || "Webpage preview"}
+                sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+              />
+            </div>
           </div>
-        )
+        ) : (
+          <div style={{ marginBottom: "12px" }}>
+            {item.thumbnailUrl && (
+              <div className="detail-hero" style={{ marginBottom: "8px" }}>
+                <img src={item.thumbnailUrl} alt="" />
+              </div>
+            )}
+            <button
+              type="button"
+              className="tag"
+              style={{ background: "var(--card)" }}
+              onClick={() => setPreviewPage(true)}
+            >
+              🌐 Preview webpage in modal
+            </button>
+          </div>
+        ))
       )}
 
       {item.type === "image" && item.imageUrl && (
