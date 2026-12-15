@@ -846,11 +846,14 @@ pre {
     align-items: start;
   }
   .content {
+    grid-column: 2;
     min-width: 0;
   }
   .side {
-    position: sticky;
-    top: calc(env(safe-area-inset-top, 0px) + var(--head, 68px) + 12px);
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + var(--head, 68px) + 18px);
+    left: max(28px, calc((100% - 1240px) / 2 + 28px));
+    width: clamp(200px, 18vw, 240px);
     height: calc(100dvh - var(--head, 68px) - 36px);
     overflow: hidden;
     display: flex;
@@ -861,6 +864,7 @@ pre {
     border: 3px solid var(--ink);
     border-radius: 14px;
     box-shadow: var(--sh);
+    z-index: 15;
   }
   .side-head {
     display: block;
