@@ -58,6 +58,14 @@ type ActiveSheet =
   | { kind: "help" }
   | { kind: "onboarding" }
   | { kind: "bulkTag"; ids: string[] }
+  | {
+      kind: "confirm";
+      title: string;
+      message: string;
+      confirmLabel: string;
+      danger?: boolean;
+      onConfirm: () => void;
+    }
   | null;
 
 export function App() {
@@ -298,16 +306,37 @@ export function App() {
       } else if (action === "edit") {
         setActiveSheet({ kind: "edit", itemId: item.id });
       } else if (action === "del") {
-        void trashItem(item.id);
-        showToast("Moved to trash", "Undo", () => {
-          markAnimated(item.id);
-          void restoreItem(item.id);
+        const preview =
+          item.title || item.text.slice(0, 60) || item.siteName || "this item";
+        setActiveSheet({
+          kind: "confirm",
+          title: "Move to Trash?",
+          message: `Move "${preview}" to Trash? You can restore it for 30 days.`,
+          confirmLabel: "Move to Trash",
+          danger: true,
+          onConfirm: () => {
+            void trashItem(item.id);
+            showToast("Moved to trash", "Undo", () => {
+              markAnimated(item.id);
+              void restoreItem(item.id);
+            });
+          },
         });
       } else if (action === "restore") {
         void restoreItem(item.id);
         showToast("Restored");
       } else if (action === "purge") {
-        void purgeItem(item.id);
+        setActiveSheet({
+          kind: "confirm",
+          title: "Delete forever?",
+          message: "This item will be permanently deleted and cannot be undone.",
+          confirmLabel: "Delete forever",
+          danger: true,
+          onConfirm: () => {
+            void purgeItem(item.id);
+            showToast("Deleted forever");
+          },
+        });
       }
     },
     [
@@ -435,6 +464,21 @@ export function App() {
     if (action === "tag") {
       setBulkTagInput("");
       setActiveSheet({ kind: "bulkTag", ids });
+      return;
+    }
+    if (action === "trash") {
+      setActiveSheet({
+        kind: "confirm",
+        title: `Move ${ids.length} item${ids.length > 1 ? "s" : ""} to Trash?`,
+        message: "You can restore trashed items for 30 days.",
+        confirmLabel: "Move to Trash",
+        danger: true,
+        onConfirm: () => {
+          void bulkUpdate(ids, "trash");
+          setSelectedIds(null);
+          showToast(`${ids.length} item${ids.length > 1 ? "s" : ""} moved to trash`);
+        },
+      });
       return;
     }
     void bulkUpdate(ids, action);
@@ -621,8 +665,18 @@ export function App() {
               resurfaceDismissed={resurfaceDismissed}
               onDismissResurface={() => setResurfaceDismissed(true)}
               onEmptyTrash={() => {
-                void emptyTrash();
-                showToast("Trash emptied");
+                const trashCount = items.filter((i) => i.trashedAt).length;
+                setActiveSheet({
+                  kind: "confirm",
+                  title: "Empty trash?",
+                  message: `Permanently delete ${trashCount} trashed item${trashCount === 1 ? "" : "s"}? This cannot be undone.`,
+                  confirmLabel: "Empty trash",
+                  danger: true,
+                  onConfirm: () => {
+                    void emptyTrash();
+                    showToast("Trash emptied");
+                  },
+                });
               }}
               onToggleSelect={(id) =>
                 setSelectedIds((cur) => {
@@ -771,6 +825,39 @@ export function App() {
               Add tag
             </button>
           </form>
+        )}
+
+        {activeSheet?.kind === "confirm" && (
+          <div>
+            <h2>{activeSheet.title}</h2>
+            <p className="mut" style={{ margin: "0 0 16px" }}>
+              {activeSheet.message}
+            </p>
+            <div className="row">
+              <button
+                type="button"
+                className="btn"
+                onClick={() => setActiveSheet(null)}
+              >
+                Cancel
+              </button>
+              <span className="sp" />
+              <button
+                type="button"
+                className="btn pri"
+                style={
+                  activeSheet.danger ? { background: "#ff6b6b" } : undefined
+                }
+                onClick={() => {
+                  const fn = activeSheet.onConfirm;
+                  setActiveSheet(null);
+                  fn();
+                }}
+              >
+                {activeSheet.confirmLabel}
+              </button>
+            </div>
+          </div>
         )}
       </Sheet>
 

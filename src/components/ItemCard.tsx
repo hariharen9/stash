@@ -149,7 +149,7 @@ export function ItemCard({
       onAction("edit", item);
     } else if (ev.key === "Delete" || ev.key === "Backspace") {
       ev.preventDefault();
-      runWithExit("del");
+      onAction("del", item);
     }
   };
 
@@ -494,7 +494,7 @@ export function ItemCard({
                 data-a="del"
                 data-tip="Delete"
                 aria-label="Delete"
-                onClick={() => runWithExit("del")}
+                onClick={() => onAction("del", item)}
               >
                 ✕
               </button>
