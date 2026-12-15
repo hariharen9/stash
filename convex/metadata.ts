@@ -79,11 +79,15 @@ export const fetchLinkMetadata = internalAction({
     let thumbnailUrl: string | undefined;
     let faviconUrl: string | undefined;
 
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+
     try {
       const res = await fetch(args.url, {
-        signal: AbortSignal.timeout(5000),
+        signal: controller.signal,
         headers: {
-          "User-Agent": "StashBot/1.0 (+https://github.com/stash)",
+          "User-Agent":
+            "Mozilla/5.0 (compatible; Stash/1.0; +https://github.com/stash)",
           Accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8",
         },
         redirect: "follow",
@@ -92,8 +96,8 @@ export const fetchLinkMetadata = internalAction({
       if (res.ok) {
         const contentType = res.headers.get("content-type") ?? "";
         if (contentType.includes("text/html") || contentType.includes("xhtml")) {
-          // Read only the head/first 128 KB to avoid buffering huge pages
-          const text = (await res.text()).slice(0, 131_072);
+          // Read only the head/first 256 KB to avoid buffering huge pages
+          const text = (await res.text()).slice(0, 262_144);
           const ogTitle = extractMeta(text, "property", "og:title");
           const twTitle = extractMeta(text, "name", "twitter:title");
           const docTitle = extractTitleTag(text);
@@ -109,7 +113,9 @@ export const fetchLinkMetadata = internalAction({
 
           const rawImg =
             extractMeta(text, "property", "og:image") ||
-            extractMeta(text, "name", "twitter:image");
+            extractMeta(text, "property", "og:image:url") ||
+            extractMeta(text, "name", "twitter:image") ||
+            extractMeta(text, "name", "twitter:image:src");
           thumbnailUrl = resolveMaybeUrl(rawImg, res.url || args.url);
 
           const rawIcon = extractIconHref(text);
@@ -120,6 +126,8 @@ export const fetchLinkMetadata = internalAction({
       }
     } catch {
       // Timeout or network error — fall back to hostname
+    } finally {
+      clearTimeout(timer);
     }
 
     await ctx.runMutation(internal.items.applyMetadata, {

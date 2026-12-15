@@ -1,4 +1,5 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
+import { internal } from "./_generated/api";
 import { mutation } from "./_generated/server";
 
 const HOUR = 3_600_000;
@@ -104,7 +105,7 @@ export const demo = mutation({
 
     for (const s of samples) {
       const createdAt = now - s.h * HOUR;
-      await ctx.db.insert("items", {
+      const id = await ctx.db.insert("items", {
         ownerId: userId,
         type: s.type,
         text: s.text,
@@ -116,13 +117,20 @@ export const demo = mutation({
         archived: s.archived,
         read: s.read,
         trashedAt: "trashedAt" in s ? s.trashedAt : undefined,
-        loading: false,
+        loading: s.type === "link",
         searchText: [s.text, s.title ?? "", s.url ?? "", s.siteName ?? "", s.tags.join(" ")]
           .filter(Boolean)
           .join(" "),
         createdAt,
         updatedAt: createdAt,
       });
+
+      if (s.type === "link" && s.url) {
+        await ctx.scheduler.runAfter(0, internal.metadata.fetchLinkMetadata, {
+          itemId: id,
+          url: s.url,
+        });
+      }
     }
 
     return { count: samples.length };
