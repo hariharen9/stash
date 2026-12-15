@@ -9,22 +9,21 @@ interface ResurfaceCardProps {
 
 /** Daily resurface card showing an item saved over 24 hours ago. */
 export function ResurfaceCard({ item, onOpen, onDismiss }: ResurfaceCardProps) {
-  const heading = item.title || item.text.slice(0, 70) || item.siteName || "Saved item";
+  const heading =
+    item.title || item.text || item.siteName || "Saved item";
 
   return (
-    <div
-      className="card"
-      style={{
-        background: "var(--ac)",
-        color: "var(--on)",
-        marginBottom: "6px",
-        transform: "rotate(-1deg)",
-      }}
-    >
-      <div className="mut" style={{ color: "inherit" }}>
-        From your stash, saved {timeAgo(item.createdAt)} ago
+    <div className="card resurface">
+      <div className="row">
+        <span className="badge" style={{ background: "var(--card)" }}>
+          ✨ From your stash
+        </span>
+        <span className="sp" />
+        <span className="mut" style={{ color: "inherit", opacity: 0.8 }}>
+          saved {timeAgo(item.createdAt)} ago
+        </span>
       </div>
-      <div className="ttl">{heading}</div>
+      <div className="resurface-ttl">{heading}</div>
       <div className="row">
         <button type="button" className="btn" onClick={() => onOpen(item)}>
           Open

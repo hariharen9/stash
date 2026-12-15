@@ -221,10 +221,16 @@ export function ItemCard({
           <div className="dom">
             <Highlighted text={site} query={query} />
           </div>
-          {item.text && (
+          {item.text ? (
             <div className="txt">
               <Highlighted text={item.text} query={query} />
             </div>
+          ) : (
+            item.description && (
+              <div className="desc-snip">
+                <Highlighted text={item.description} query={query} />
+              </div>
+            )
           )}
         </>
       )}
@@ -278,7 +284,7 @@ export function ItemCard({
                 type="button"
                 className="btn"
                 data-a="restore"
-                title="Restore"
+                data-tip="Restore"
                 aria-label="Restore"
                 onClick={() => onAction("restore", item)}
               >
@@ -288,7 +294,7 @@ export function ItemCard({
                 type="button"
                 className="btn"
                 data-a="purge"
-                title="Delete forever"
+                data-tip="Delete forever"
                 aria-label="Delete forever"
                 onClick={() => onAction("purge", item)}
               >
@@ -299,20 +305,20 @@ export function ItemCard({
             <>
               <button
                 type="button"
-                className="btn"
+                className="btn act-copy"
                 data-a="copy"
-                title="Copy"
+                data-tip="Copy to clipboard"
                 aria-label="Copy"
                 onClick={() => onAction("copy", item)}
               >
-                ⧉
+                ⧉ Copy
               </button>
               {item.type === "link" && (
                 <button
                   type="button"
                   className="btn"
                   data-a="open"
-                  title="Open"
+                  data-tip="Open link"
                   aria-label="Open"
                   onClick={() => onAction("open", item)}
                 >
@@ -323,7 +329,7 @@ export function ItemCard({
                 type="button"
                 className="btn"
                 data-a="read"
-                title={!item.read ? "Mark read" : "Mark unread"}
+                data-tip={!item.read ? "Mark read" : "Mark unread"}
                 aria-label={!item.read ? "Mark read" : "Mark unread"}
                 onClick={() => onAction("read", item)}
               >
@@ -333,7 +339,7 @@ export function ItemCard({
                 type="button"
                 className="btn"
                 data-a="pin"
-                title={item.pinned ? "Unpin" : "Pin"}
+                data-tip={item.pinned ? "Unpin" : "Pin"}
                 aria-label={item.pinned ? "Unpin" : "Pin"}
                 onClick={() => onAction("pin", item)}
               >
@@ -343,7 +349,7 @@ export function ItemCard({
                 type="button"
                 className="btn"
                 data-a="arch"
-                title={item.archived ? "Restore" : "Archive"}
+                data-tip={item.archived ? "Restore" : "Archive"}
                 aria-label={item.archived ? "Restore" : "Archive"}
                 onClick={() => runWithExit("arch")}
               >
@@ -353,7 +359,7 @@ export function ItemCard({
                 type="button"
                 className="btn"
                 data-a="edit"
-                title="Edit"
+                data-tip="Edit"
                 aria-label="Edit"
                 onClick={() => onAction("edit", item)}
               >
@@ -363,7 +369,7 @@ export function ItemCard({
                 type="button"
                 className="btn"
                 data-a="del"
-                title="Delete"
+                data-tip="Delete"
                 aria-label="Delete"
                 onClick={() => runWithExit("del")}
               >

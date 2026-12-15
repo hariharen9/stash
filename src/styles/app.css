@@ -327,6 +327,7 @@ main {
 }
 
 .thumb {
+  width: 100%;
   height: 78px;
   border: 3px solid var(--ink);
   border-radius: 10px;
@@ -353,16 +354,18 @@ main {
 }
 
 .thumb.thumb-rich {
+  width: 100%;
   height: auto;
   aspect-ratio: 16 / 9;
-  max-height: 200px;
+  max-height: 210px;
   background-image: none;
 }
 
 .grid .thumb.thumb-rich {
+  width: 100%;
   height: auto;
   aspect-ratio: 16 / 9;
-  max-height: 160px;
+  max-height: 170px;
 }
 
 .card > img {
@@ -425,11 +428,68 @@ mark {
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
+  align-items: center;
+  margin-top: 2px;
 }
 
 .acts .btn {
-  padding: 3px 7px;
+  position: relative;
+  padding: 4px 8px;
   box-shadow: 2px 2px 0 var(--ink);
+}
+
+.acts .btn.act-copy {
+  padding: 5px 12px;
+  font-size: 13px;
+  margin-right: auto;
+  background: var(--ac);
+  color: var(--on);
+}
+
+.acts .btn[data-tip]:hover::after,
+.acts .btn[data-tip]:focus-visible::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 7px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: var(--bg);
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  padding: 3px 8px;
+  font: 500 11px "DM Mono", monospace;
+  white-space: nowrap;
+  box-shadow: 2px 2px 0 var(--ac);
+  z-index: 30;
+  pointer-events: none;
+}
+
+.desc-snip {
+  font-size: 13px;
+  color: var(--mut);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.resurface {
+  background: color-mix(in srgb, var(--ac) 35%, var(--card));
+  color: var(--ink);
+  margin-bottom: 10px;
+}
+
+.resurface-ttl {
+  font-weight: 800;
+  font-size: 17px;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 
 .skel {
@@ -1007,6 +1067,10 @@ pre {
   .acts .btn {
     padding: 4px 9px;
     font-size: 15px;
+  }
+  .acts .btn.act-copy {
+    padding: 5px 14px;
+    font-size: 14px;
   }
   .sb {
     align-items: center;
