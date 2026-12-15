@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Search, Sparkles, WifiOff, Zap } from "lucide-react";
 
 interface OnboardingProps {
   onComplete: (loadSamples: boolean) => void;
@@ -7,71 +8,82 @@ interface OnboardingProps {
 const FEATURES = [
   {
     color: "#ffd93d",
-    icon: "⚡",
-    title: "Capture in 1 second",
-    desc: "Paste links, notes, or images anywhere with Ctrl/⌘ V, or drag & drop.",
+    Icon: Zap,
+    title: "1-second capture",
+    desc: "Paste links, notes, or images anywhere with Ctrl/⌘ V, or press Shift+↵ for todos.",
   },
   {
     color: "#74c0fc",
-    icon: "🔎",
-    title: "Find anything fast",
-    desc: "Press / for instant search, or Ctrl/⌘ K for the command palette.",
+    Icon: Sparkles,
+    title: "Smart link cards",
+    desc: "Rich previews & inline players for YouTube, Spotify, GitHub, 𝕏, PDFs, and more.",
   },
   {
     color: "#8ce99a",
-    icon: "📡",
-    title: "Offline-first sync",
-    desc: "Saves made offline queue locally and sync the moment you reconnect.",
+    Icon: Search,
+    title: "Find anything fast",
+    desc: "Press / to search everything, Ctrl/⌘ K for commands, or filter by colored #tags.",
   },
   {
     color: "#ff7eb6",
-    icon: "👉",
-    title: "Touch & share ready",
-    desc: "Swipe right to pin, left to archive, or share straight from Android.",
+    Icon: WifiOff,
+    title: "Offline & touch ready",
+    desc: "Queues saves offline automatically. Swipe right to pin, left to archive on mobile.",
   },
 ] as const;
 
-/** First-run welcome sheet introducing Stash's core workflows with optional sample data opt-in. */
+/** First-run welcome modal introducing Stash's core workflows with optional sample data opt-in. */
 export function Onboarding({ onComplete }: OnboardingProps) {
   const [loadSamples, setLoadSamples] = useState(false);
 
   return (
     <div className="onb">
-      <div className="row" style={{ gap: "10px", marginBottom: "8px" }}>
-        <span className="logo">Stash</span>
+      <div className="onb-head">
+        <div className="row" style={{ gap: "10px" }}>
+          <span className="logo">Stash</span>
+          <span className="badge" style={{ background: "var(--card)" }}>
+            self-hosted
+          </span>
+        </div>
         <span className="mut">save it, find it</span>
       </div>
 
-      <h2 style={{ marginBottom: "4px" }}>Welcome to your personal stash</h2>
+      <h2 className="onb-hero-ttl">Your fast, tactile save-for-later inbox.</h2>
       <p className="mut" style={{ margin: "0 0 14px" }}>
-        A fast, self-hosted home for links, quick notes, checklists, and images.
+        Built to replace the self-DM clipboard habit—links, interactive todos,
+        notes, and images synced to your own Convex backend.
       </p>
 
       <div className="onb-grid">
-        {FEATURES.map((f) => (
-          <div key={f.title} className="onb-card">
-            <span className="onb-ico" style={{ background: f.color }}>
-              {f.icon}
+        {FEATURES.map(({ color, Icon, title, desc }) => (
+          <div key={title} className="onb-card">
+            <span className="onb-ico" style={{ background: color, color: "#161616" }}>
+              <Icon size={18} strokeWidth={2.5} aria-hidden="true" />
             </span>
             <div>
-              <div className="onb-ttl">{f.title}</div>
-              <div className="onb-desc">{f.desc}</div>
+              <div className="onb-ttl">{title}</div>
+              <div className="onb-desc">{desc}</div>
             </div>
           </div>
         ))}
       </div>
 
-      <label className="onb-sample">
+      <label className={`onb-sample${loadSamples ? " is-on" : ""}`}>
         <input
           type="checkbox"
           checked={loadSamples}
           onChange={(ev) => setLoadSamples(ev.target.checked)}
         />
-        <div>
-          <div className="onb-ttl">Explore with sample items</div>
+        <div style={{ flex: 1 }}>
+          <div className="row" style={{ gap: "6px" }}>
+            <span className="onb-ttl">Explore with 20 sample items</span>
+            <span className="badge" style={{ background: "var(--ac)" }}>
+              optional
+            </span>
+          </div>
           <div className="onb-desc">
-            Adds 11 real links, notes, a checklist, and an image. Unload anytime
-            in Settings.
+            Loads YouTube, Spotify, GitHub, PDF, checklists &amp; tags so you
+            can test everything right away. Unload anytime in Settings.
           </div>
         </div>
       </label>
