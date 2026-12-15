@@ -235,29 +235,46 @@ export function ItemCard({
 
       {item.type === "link" && (
         <>
-          <div
-            className={`thumb${effectiveThumb && !thumbFailed ? " thumb-rich" : ""}`}
-            style={{ backgroundColor: colorForString(site || "?") }}
-          >
-            {effectiveThumb && !thumbFailed ? (
-              <>
-                <img
-                  className="thumb-img"
-                  src={effectiveThumb}
-                  alt=""
-                  loading="lazy"
-                  onError={() => setThumbFailed(true)}
-                />
-                {ytId && (
-                  <span className="yt-play" aria-hidden="true">
-                    ▶
-                  </span>
-                )}
-              </>
-            ) : (
-              (site || "?")[0].toUpperCase()
-            )}
-          </div>
+          {linkMeta?.kind === "pdf" && !effectiveThumb ? (
+            <div className="thumb thumb-rich pdf-thumb">
+              <div className="pdf-sheet">
+                <div className="pdf-sheet-top">
+                  <span className="pdf-tag">PDF</span>
+                  <span className="mut">{site}</span>
+                </div>
+                <div className="pdf-sheet-lines" aria-hidden="true">
+                  <span style={{ width: "86%" }} />
+                  <span style={{ width: "68%" }} />
+                  <span style={{ width: "78%" }} />
+                </div>
+                <div className="pdf-sheet-cta">Click to view document →</div>
+              </div>
+            </div>
+          ) : (
+            <div
+              className={`thumb${effectiveThumb && !thumbFailed ? " thumb-rich" : ""}`}
+              style={{ backgroundColor: colorForString(site || "?") }}
+            >
+              {effectiveThumb && !thumbFailed ? (
+                <>
+                  <img
+                    className="thumb-img"
+                    src={effectiveThumb}
+                    alt=""
+                    loading="lazy"
+                    onError={() => setThumbFailed(true)}
+                  />
+                  {ytId && (
+                    <span className="yt-play" aria-hidden="true">
+                      ▶
+                    </span>
+                  )}
+                </>
+              ) : (
+                (site || "?")[0].toUpperCase()
+              )}
+            </div>
+          )}
           {item.loading ? (
             <>
               <div className="skel" />

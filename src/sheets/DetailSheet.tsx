@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Copy, ExternalLink, Pencil, Star } from "lucide-react";
 import type { StashItem } from "../lib/types";
 import type { CardAction } from "../components/ItemCard";
@@ -27,6 +28,7 @@ export function DetailSheet({
   onSelectTag,
   onClose,
 }: DetailSheetProps) {
+  const [useDocsViewer, setUseDocsViewer] = useState(false);
   const lines = (item.text || "").split("\n");
   const linkMeta =
     item.type === "link" && item.url ? detectLinkMeta(item.url) : null;
@@ -72,7 +74,32 @@ export function DetailSheet({
         </span>
       </div>
 
-      {videoEmbed ? (
+      {linkMeta?.kind === "pdf" && item.url ? (
+        <div className="detail-pdf-wrap">
+          <div className="row" style={{ marginBottom: "6px" }}>
+            <span className="mut">PDF Viewer</span>
+            <span className="sp" />
+            <button
+              type="button"
+              className="tag"
+              style={{ background: "var(--card)" }}
+              onClick={() => setUseDocsViewer((v) => !v)}
+            >
+              {useDocsViewer ? "Use native viewer" : "Blocked? Try Docs viewer"}
+            </button>
+          </div>
+          <div className="detail-pdf">
+            <iframe
+              src={
+                useDocsViewer
+                  ? `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(item.url)}`
+                  : item.url
+              }
+              title={item.title || "PDF document"}
+            />
+          </div>
+        </div>
+      ) : videoEmbed ? (
         <div className="detail-video">
           <iframe
             src={videoEmbed}

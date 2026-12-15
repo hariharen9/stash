@@ -500,6 +500,18 @@ async function fetchSpecializedMetadata(
     };
   }
 
+  // PDF document URL
+  if (u.pathname.toLowerCase().endsWith(".pdf")) {
+    const rawName = parts[parts.length - 1] || "Document.pdf";
+    const cleanName = decodeURIComponent(rawName).replace(/[-_]+/g, " ");
+    return {
+      title: cleanName,
+      description: "PDF document",
+      siteName: host,
+      faviconUrl: `https://${host}/favicon.ico`,
+    };
+  }
+
   return null;
 }
 

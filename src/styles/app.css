@@ -410,6 +410,58 @@ main {
   transform: scale(1.08);
 }
 
+.pdf-thumb {
+  background: color-mix(in srgb, #ffc9c9 35%, var(--card));
+  padding: 12px;
+}
+
+.pdf-sheet {
+  width: 100%;
+  height: 100%;
+  background: var(--card);
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  box-shadow: 3px 3px 0 var(--ink);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pdf-sheet-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pdf-tag {
+  font: 800 11px "DM Mono", monospace;
+  background: #ff6b6b;
+  color: #161616;
+  border: 2px solid #161616;
+  border-radius: 5px;
+  padding: 1px 6px;
+}
+
+.pdf-sheet-lines {
+  display: grid;
+  gap: 6px;
+}
+
+.pdf-sheet-lines span {
+  display: block;
+  height: 7px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ink) 16%, transparent);
+}
+
+.pdf-sheet-cta {
+  font: 700 11px "DM Mono", monospace;
+  color: var(--ink);
+}
+
 .card > img {
   width: 100%;
   max-height: 260px;
@@ -1597,6 +1649,26 @@ pre {
 .detail-video iframe {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.detail-pdf-wrap {
+  margin-bottom: 12px;
+}
+
+.detail-pdf {
+  width: 100%;
+  height: 58vh;
+  min-height: 360px;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--card);
+}
+
+.detail-pdf iframe {
   width: 100%;
   height: 100%;
   border: 0;
