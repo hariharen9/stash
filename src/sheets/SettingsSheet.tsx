@@ -1,3 +1,15 @@
+import {
+  Check,
+  Command,
+  Copy,
+  Database,
+  LogOut,
+  Monitor,
+  Moon,
+  Sparkles,
+  Sun,
+  Trash2,
+} from "lucide-react";
 import { ACCENT_PALETTE, type StashSettings } from "../lib/types";
 
 interface SettingsSheetProps {
@@ -12,7 +24,7 @@ interface SettingsSheetProps {
   onClose: () => void;
 }
 
-/** Settings sheet for theme, accent, density, sort, image storage, export, sample data, and sign out. */
+/** Redesigned neobrutalist Settings modal with grouped cards and clear actions. */
 export function SettingsSheet({
   settings,
   hasSampleItems,
@@ -25,152 +37,222 @@ export function SettingsSheet({
   onClose,
 }: SettingsSheetProps) {
   return (
-    <>
-      <h2>Settings</h2>
+    <div className="set-wrap">
+      <div className="set-head">
+        <h2>Settings</h2>
+        <span className="mut">Personalize your Stash</span>
+      </div>
 
-      <div className="tog">
-        <span>Theme</span>
-        <span className="row">
-          {(["auto", "light", "dark"] as const).map((t) => (
+      <section className="set-card">
+        <div className="set-sec-ttl">Appearance</div>
+
+        <div className="set-row">
+          <div>
+            <div className="set-lbl">Theme</div>
+            <div className="set-sub">Light, dark, or match OS</div>
+          </div>
+          <div className="set-seg">
+            {(
+              [
+                ["auto", "Auto", Monitor],
+                ["light", "Light", Sun],
+                ["dark", "Dark", Moon],
+              ] as const
+            ).map(([val, label, Icon]) => (
+              <button
+                key={val}
+                type="button"
+                className={`btn icon-btn set-seg-btn${settings.theme === val ? " pri" : ""}`}
+                onClick={() => onUpdate({ theme: val })}
+              >
+                <Icon size={14} strokeWidth={2.5} aria-hidden="true" />
+                <span>{label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="set-row">
+          <div>
+            <div className="set-lbl">Accent color</div>
+            <div className="set-sub">Highlights, buttons & badges</div>
+          </div>
+          <div className="row" style={{ gap: "8px" }}>
+            {ACCENT_PALETTE.map((color, idx) => {
+              const active = settings.accent === idx;
+              return (
+                <button
+                  key={color}
+                  type="button"
+                  className="btn set-swatch"
+                  aria-label={`Accent ${idx + 1}`}
+                  style={{
+                    background: color,
+                    color: "#161616",
+                    transform: active ? "translate(-1px, -1px)" : undefined,
+                  }}
+                  onClick={() => onUpdate({ accent: idx })}
+                >
+                  {active && (
+                    <Check size={16} strokeWidth={3} aria-hidden="true" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      <section className="set-card">
+        <div className="set-sec-ttl">Library & Capture</div>
+
+        <div className="set-row">
+          <div>
+            <div className="set-lbl">Density</div>
+            <div className="set-sub">Card padding & spacing</div>
+          </div>
+          <div className="set-seg">
             <button
-              key={t}
               type="button"
-              className={`btn${settings.theme === t ? " pri" : ""}`}
-              onClick={() => onUpdate({ theme: t })}
+              className={`btn set-seg-btn${settings.defaultView === "list" ? " pri" : ""}`}
+              onClick={() => onUpdate({ defaultView: "list" })}
             >
-              {t[0].toUpperCase() + t.slice(1)}
+              Comfortable
             </button>
-          ))}
-        </span>
-      </div>
-
-      <div className="tog">
-        <span>Accent</span>
-        <span className="row">
-          {ACCENT_PALETTE.map((color, idx) => (
             <button
-              key={color}
               type="button"
-              className="btn"
-              aria-label={`Accent ${idx + 1}`}
-              style={{
-                background: color,
-                width: "32px",
-                height: "32px",
-                padding: 0,
-                outline:
-                  settings.accent === idx ? "3px solid var(--ink)" : undefined,
-                outlineOffset: settings.accent === idx ? "2px" : undefined,
-              }}
-              onClick={() => onUpdate({ accent: idx })}
-            />
-          ))}
-        </span>
+              className={`btn set-seg-btn${settings.defaultView === "grid" ? " pri" : ""}`}
+              onClick={() => onUpdate({ defaultView: "grid" })}
+            >
+              Compact
+            </button>
+          </div>
+        </div>
+
+        <div className="set-row">
+          <div>
+            <div className="set-lbl">Default sort</div>
+            <div className="set-sub">Pinned items always stay first</div>
+          </div>
+          <div className="set-seg">
+            {(
+              [
+                ["new", "Newest"],
+                ["old", "Oldest"],
+                ["az", "A–Z"],
+              ] as const
+            ).map(([val, label]) => (
+              <button
+                key={val}
+                type="button"
+                className={`btn set-seg-btn${settings.sort === val ? " pri" : ""}`}
+                onClick={() => onUpdate({ sort: val })}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="set-row">
+          <div>
+            <div className="set-lbl">Image storage</div>
+            <div className="set-sub">Resize ≤ 1600 px WebP to Convex</div>
+          </div>
+          <div className="set-seg">
+            <button
+              type="button"
+              className={`btn set-seg-btn${settings.imageStorageEnabled ? " pri" : ""}`}
+              onClick={() => onUpdate({ imageStorageEnabled: true })}
+            >
+              On
+            </button>
+            <button
+              type="button"
+              className={`btn set-seg-btn${!settings.imageStorageEnabled ? " pri" : ""}`}
+              onClick={() => onUpdate({ imageStorageEnabled: false })}
+            >
+              Off
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section className="set-card">
+        <div className="set-sec-ttl">Data & Tools</div>
+        <div className="set-tools-grid">
+          <button
+            type="button"
+            className="btn icon-btn"
+            onClick={onCopyExport}
+          >
+            <Copy size={15} strokeWidth={2.5} aria-hidden="true" />
+            <span>Copy JSON export</span>
+          </button>
+
+          {hasSampleItems ? (
+            <button
+              type="button"
+              className="btn icon-btn"
+              onClick={onUnloadSamples}
+            >
+              <Trash2 size={15} strokeWidth={2.5} aria-hidden="true" />
+              <span>Unload sample items</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn icon-btn"
+              onClick={onLoadSamples}
+            >
+              <Sparkles size={15} strokeWidth={2.5} aria-hidden="true" />
+              <span>Load sample items</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            className="btn icon-btn"
+            onClick={() => {
+              onClose();
+              onOpenPalette();
+            }}
+          >
+            <Command size={15} strokeWidth={2.5} aria-hidden="true" />
+            <span>Command palette</span>
+          </button>
+
+          <button
+            type="button"
+            className="btn icon-btn"
+            onClick={() => onUpdate({ onboardingSeen: false })}
+          >
+            <Database size={15} strokeWidth={2.5} aria-hidden="true" />
+            <span>Show welcome guide</span>
+          </button>
+        </div>
+      </section>
+
+      <div className="set-note">
+        📲 Installed Android PWAs support system Share Target; iOS Safari uses
+        Add to Home Screen + Paste.
       </div>
 
-      <div className="tog">
-        <span>Density</span>
-        <span className="row">
-          <button
-            type="button"
-            className={`btn${settings.defaultView === "list" ? " pri" : ""}`}
-            onClick={() => onUpdate({ defaultView: "list" })}
-          >
-            Comfortable
-          </button>
-          <button
-            type="button"
-            className={`btn${settings.defaultView === "grid" ? " pri" : ""}`}
-            onClick={() => onUpdate({ defaultView: "grid" })}
-          >
-            Compact
-          </button>
-        </span>
-      </div>
-
-      <div className="tog">
-        <span>Sort</span>
-        <span className="row">
-          <button
-            type="button"
-            className={`btn${settings.sort === "new" ? " pri" : ""}`}
-            onClick={() => onUpdate({ sort: "new" })}
-          >
-            New
-          </button>
-          <button
-            type="button"
-            className={`btn${settings.sort === "old" ? " pri" : ""}`}
-            onClick={() => onUpdate({ sort: "old" })}
-          >
-            Old
-          </button>
-          <button
-            type="button"
-            className={`btn${settings.sort === "az" ? " pri" : ""}`}
-            onClick={() => onUpdate({ sort: "az" })}
-          >
-            A–Z
-          </button>
-        </span>
-      </div>
-
-      <div className="tog">
-        <span>Image storage</span>
-        <span className="row">
-          <button
-            type="button"
-            className={`btn${settings.imageStorageEnabled ? " pri" : ""}`}
-            onClick={() => onUpdate({ imageStorageEnabled: true })}
-          >
-            On
-          </button>
-          <button
-            type="button"
-            className={`btn${!settings.imageStorageEnabled ? " pri" : ""}`}
-            onClick={() => onUpdate({ imageStorageEnabled: false })}
-          >
-            Off
-          </button>
-        </span>
-      </div>
-
-      <p className="mut" style={{ marginTop: "12px" }}>
-        PWA share target works on Android Chrome for installed PWAs (iOS Safari
-        does not support Web Share Target yet).
-      </p>
-
-      <div className="row" style={{ flexWrap: "wrap", marginTop: "12px" }}>
+      <div className="set-foot">
         <button
           type="button"
-          className="btn"
-          onClick={() => {
-            onClose();
-            onOpenPalette();
-          }}
+          className="btn icon-btn"
+          style={{ background: "#ffc9c9", color: "#161616" }}
+          onClick={onSignOut}
         >
-          ⌘ Commands
-        </button>
-        <button type="button" className="btn" onClick={onCopyExport}>
-          Copy export
-        </button>
-        {hasSampleItems ? (
-          <button type="button" className="btn" onClick={onUnloadSamples}>
-            Unload sample items
-          </button>
-        ) : (
-          <button type="button" className="btn" onClick={onLoadSamples}>
-            Load sample items
-          </button>
-        )}
-        <button type="button" className="btn" onClick={onSignOut}>
-          Sign out
+          <LogOut size={15} strokeWidth={2.5} aria-hidden="true" />
+          <span>Sign out</span>
         </button>
         <span className="sp" />
         <button type="button" className="btn pri" onClick={onClose}>
           Done
         </button>
       </div>
-    </>
+    </div>
   );
 }
