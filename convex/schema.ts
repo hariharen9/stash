@@ -59,6 +59,7 @@ export default defineSchema({
     defaultView: v.union(v.literal("list"), v.literal("grid")),
     sort: v.union(v.literal("new"), v.literal("old"), v.literal("az")),
     accent: v.number(),
+    customAccent: v.optional(v.string()),
     onboardingSeen: v.boolean(),
     installDismissed: v.boolean(),
     autoTagEnabled: v.optional(v.boolean()),
@@ -68,6 +69,7 @@ export default defineSchema({
     keywordTagRules: v.optional(
       v.array(v.object({ keyword: v.string(), tag: v.string() })),
     ),
+    resurfaceEnabled: v.optional(v.boolean()),
   }).index("by_owner", ["ownerId"]),
 
   collections: defineTable({

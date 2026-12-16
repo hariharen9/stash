@@ -1,5 +1,5 @@
-import type { MouseEvent } from "react";
-import { LayoutGrid, Table2 } from "lucide-react";
+import { useState, type MouseEvent } from "react";
+import { ChevronDown, ChevronRight, LayoutGrid, Table2 } from "lucide-react";
 import { groupItems } from "../lib/group";
 import type { FilterType, ItemStatus, SortType, StashItem } from "../lib/types";
 import { ComparisonTable } from "./ComparisonTable";
@@ -22,6 +22,7 @@ interface TimelineProps {
   isSelecting: boolean;
   selectedIds: Set<string>;
   animatedIds: Set<string>;
+  resurfaceEnabled: boolean;
   resurfaceDismissed: boolean;
   onDismissResurface: () => void;
   onEmptyTrash: () => void;
@@ -53,6 +54,7 @@ export function Timeline({
   isSelecting,
   selectedIds,
   animatedIds,
+  resurfaceEnabled,
   resurfaceDismissed,
   onDismissResurface,
   onEmptyTrash,
@@ -68,11 +70,13 @@ export function Timeline({
   onContextMenu,
   onFocusCard,
 }: TimelineProps) {
+  const [pinnedOpen, setPinnedOpen] = useState(true);
   const groups = groupItems(visibleItems, sort);
 
-  // Resurface candidate: non-trashed, non-archived item saved > 24h ago
+  // Resurface candidate: non-trashed, non-archived item saved > 7 days ago
   let resurfaceItem: StashItem | null = null;
   if (
+    resurfaceEnabled &&
     filter === "all" &&
     !query &&
     !tag &&
@@ -82,7 +86,7 @@ export function Timeline({
   ) {
     const now = Date.now();
     const candidates = allItems.filter(
-      (i) => !i.trashedAt && !i.archived && now - i.createdAt > DAY_MS,
+      (i) => !i.trashedAt && !i.archived && now - i.createdAt > 7 * DAY_MS,
     );
     if (candidates.length > 0) {
       resurfaceItem =
@@ -164,38 +168,73 @@ export function Timeline({
               onContextMenu={onContextMenu}
             />
           ) : (
-            groups.map((group) => (
-              <div key={group.label}>
-                <div className="day">{group.label}</div>
-                <div className="list">
-                  {group.items.map((item) => {
-                    const idx = cardIndex++;
-                    return (
-                      <ItemCard
-                        key={item.id}
-                        item={item}
-                        index={idx}
-                        query={query}
-                        isSelecting={isSelecting}
-                        isSelected={selectedIds.has(item.id)}
-                        animateIn={animatedIds.has(item.id)}
-                        onToggleSelect={onToggleSelect}
-                        onStartSelect={onStartSelect}
-                        onToggleCheckbox={onToggleCheckbox}
-                        onOpenDetail={onOpenDetail}
-                        onOpenLightbox={onOpenLightbox}
-                        onSelectTag={onSelectTag}
-                        onAction={onAction}
-                        onSetStatus={onSetStatus}
-                        onQuickNote={onQuickNote}
-                        onContextMenu={onContextMenu}
-                        onFocusCard={onFocusCard}
-                      />
-                    );
-                  })}
+            groups.map((group) => {
+              const isPinnedGroup = group.label === "★ Pinned";
+              const isCollapsed = isPinnedGroup && !pinnedOpen;
+
+              return (
+                <div key={group.label}>
+                  {isPinnedGroup ? (
+                    <button
+                      type="button"
+                      className="day"
+                      aria-expanded={pinnedOpen}
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "6px",
+                        background: "none",
+                        border: 0,
+                        padding: 0,
+                        cursor: "pointer",
+                        color: "var(--mut)",
+                      }}
+                      onClick={() => setPinnedOpen((o) => !o)}
+                    >
+                      {pinnedOpen ? (
+                        <ChevronDown size={14} strokeWidth={2.6} aria-hidden="true" />
+                      ) : (
+                        <ChevronRight size={14} strokeWidth={2.6} aria-hidden="true" />
+                      )}
+                      <span>
+                        {group.label} ({group.items.length})
+                      </span>
+                    </button>
+                  ) : (
+                    <div className="day">{group.label}</div>
+                  )}
+                  {!isCollapsed && (
+                    <div className="list">
+                      {group.items.map((item) => {
+                        const idx = cardIndex++;
+                        return (
+                          <ItemCard
+                            key={item.id}
+                            item={item}
+                            index={idx}
+                            query={query}
+                            isSelecting={isSelecting}
+                            isSelected={selectedIds.has(item.id)}
+                            animateIn={animatedIds.has(item.id)}
+                            onToggleSelect={onToggleSelect}
+                            onStartSelect={onStartSelect}
+                            onToggleCheckbox={onToggleCheckbox}
+                            onOpenDetail={onOpenDetail}
+                            onOpenLightbox={onOpenLightbox}
+                            onSelectTag={onSelectTag}
+                            onAction={onAction}
+                            onSetStatus={onSetStatus}
+                            onQuickNote={onQuickNote}
+                            onContextMenu={onContextMenu}
+                            onFocusCard={onFocusCard}
+                          />
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
-              </div>
-            ))
+              );
+            })
           )
         ) : (
           <div className="empty">

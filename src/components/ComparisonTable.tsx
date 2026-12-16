@@ -93,7 +93,7 @@ export function ComparisonTable({
               onContextMenu(ev, item);
             }}
           >
-            <div className="cmp-cell" role="cell">
+            <div className="cmp-cell cmp-item" role="cell">
               <div style={{ display: "flex", gap: "11px", alignItems: "flex-start" }}>
                 <button
                   type="button"
@@ -187,7 +187,7 @@ export function ComparisonTable({
 
                   {item.description && (
                     <div
-                      className="mut"
+                      className="mut cmp-desc"
                       style={{
                         fontSize: "11.5px",
                         marginTop: "3px",
@@ -204,7 +204,7 @@ export function ComparisonTable({
               </div>
             </div>
 
-            <div className="cmp-cell" role="cell">
+            <div className="cmp-cell cmp-note" role="cell">
               {isEditing ? (
                 <input
                   className="fld"
@@ -235,6 +235,7 @@ export function ComparisonTable({
               ) : (
                 <button
                   type="button"
+                  className={`cmp-note-btn${noteText ? " has-note" : ""}`}
                   style={{
                     background: noteText
                       ? "color-mix(in srgb, var(--ac) 28%, var(--bg))"
@@ -262,14 +263,14 @@ export function ComparisonTable({
               )}
             </div>
 
-            <div className="cmp-cell" role="cell">
+            <div className="cmp-cell cmp-status" role="cell">
               <StatusPicker
                 value={item.status}
                 onChange={(next) => onSetStatus(item, next)}
               />
             </div>
 
-            <div className="cmp-cell" role="cell">
+            <div className="cmp-cell cmp-tags" role="cell">
               {item.tags.length > 0 ? (
                 <div className="row" style={{ flexWrap: "wrap", gap: "4px" }}>
                   {item.tags.slice(0, 4).map((t) => (

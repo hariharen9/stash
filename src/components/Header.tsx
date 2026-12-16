@@ -59,7 +59,7 @@ export function Header({
             />
             <button
               type="button"
-              className="btn icon-btn"
+              className="btn icon-btn mob-hide"
               aria-label="Command palette"
               title="Command palette (Ctrl/⌘ K)"
               onClick={onOpenPalette}
@@ -68,7 +68,7 @@ export function Header({
             </button>
             <button
               type="button"
-              className="btn icon-btn"
+              className="btn icon-btn mob-hide"
               aria-label="Switch theme"
               title="Theme: auto → light → dark"
               onClick={onCycleTheme}

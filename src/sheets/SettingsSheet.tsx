@@ -112,11 +112,11 @@ export function SettingsSheet({
         <div className="set-row">
           <div>
             <div className="set-lbl">Accent color</div>
-            <div className="set-sub">Highlights, buttons & badges</div>
+            <div className="set-sub">Presets or custom hex color</div>
           </div>
-          <div className="row" style={{ gap: "8px" }}>
+          <div className="row" style={{ gap: "8px", flexWrap: "wrap", justifyContent: "flex-end", maxWidth: "280px" }}>
             {ACCENT_PALETTE.map((color, idx) => {
-              const active = settings.accent === idx;
+              const active = !settings.customAccent && settings.accent === idx;
               return (
                 <button
                   key={color}
@@ -128,7 +128,7 @@ export function SettingsSheet({
                     color: "#161616",
                     transform: active ? "translate(-1px, -1px)" : undefined,
                   }}
-                  onClick={() => onUpdate({ accent: idx })}
+                  onClick={() => onUpdate({ accent: idx, customAccent: "" })}
                 >
                   {active && (
                     <Check size={16} strokeWidth={3} aria-hidden="true" />
@@ -136,6 +136,38 @@ export function SettingsSheet({
                 </button>
               );
             })}
+            <label
+              className="btn set-swatch"
+              title="Pick custom accent color"
+              style={{
+                background: settings.customAccent || "conic-gradient(#ffd93d, #ff7eb6, #74c0fc, #8ce99a, #ffa94d, #ffd93d)",
+                position: "relative",
+                overflow: "hidden",
+                cursor: "pointer",
+              }}
+            >
+              <input
+                type="color"
+                aria-label="Custom accent color"
+                value={
+                  settings.customAccent && /^#[0-9a-f]{6}$/i.test(settings.customAccent)
+                    ? settings.customAccent
+                    : (ACCENT_PALETTE[settings.accent] ?? ACCENT_PALETTE[0])
+                }
+                onChange={(ev) => onUpdate({ customAccent: ev.target.value })}
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  opacity: 0,
+                  width: "100%",
+                  height: "100%",
+                  cursor: "pointer",
+                }}
+              />
+              {settings.customAccent && (
+                <Check size={16} strokeWidth={3} aria-hidden="true" />
+              )}
+            </label>
           </div>
         </div>
       </section>
@@ -214,6 +246,31 @@ export function SettingsSheet({
               className={`btn set-seg-btn${!isOwner || !settings.imageStorageEnabled ? " pri" : ""}`}
               disabled={!isOwner}
               onClick={() => onUpdate({ imageStorageEnabled: false })}
+            >
+              Off
+            </button>
+          </div>
+        </div>
+
+        <div className="set-row">
+          <div>
+            <div className="set-lbl">Daily resurface card</div>
+            <div className="set-sub">
+              Show a “From your stash” card for saves older than 7 days
+            </div>
+          </div>
+          <div className="set-seg">
+            <button
+              type="button"
+              className={`btn set-seg-btn${settings.resurfaceEnabled ? " pri" : ""}`}
+              onClick={() => onUpdate({ resurfaceEnabled: true })}
+            >
+              On
+            </button>
+            <button
+              type="button"
+              className={`btn set-seg-btn${!settings.resurfaceEnabled ? " pri" : ""}`}
+              onClick={() => onUpdate({ resurfaceEnabled: false })}
             >
               Off
             </button>

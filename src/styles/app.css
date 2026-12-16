@@ -91,7 +91,19 @@ body.sc header {
 }
 
 .head-in {
-  padding: 10px 14px;
+  padding: 8px 14px;
+}
+
+@media (max-width: 899px) {
+  .mob-hide {
+    display: none !important;
+  }
+}
+
+@media (min-width: 900px) {
+  .mob-only {
+    display: none !important;
+  }
 }
 
 .row,
@@ -131,7 +143,8 @@ body.sc header {
 
 .search {
   width: 100%;
-  margin-top: 10px;
+  margin-top: 8px;
+  padding: 8px 12px;
   box-shadow: var(--sh);
 }
 
@@ -214,6 +227,19 @@ main {
   margin: auto;
   display: flex;
   gap: 8px;
+  align-items: stretch;
+}
+
+.cap form .btn {
+  flex: none;
+}
+
+.cap form:has(.cap-area) {
+  align-items: flex-end;
+}
+
+.cap form:has(.cap-area) .btn {
+  height: 50px;
 }
 
 .cap input,
@@ -664,6 +690,30 @@ mark {
   padding: 5px 12px;
   font-size: 13px;
   background: var(--card);
+}
+
+@media (max-width: 520px) {
+  .acts {
+    gap: 4px;
+  }
+
+  .acts .btn {
+    padding: 5px 6px;
+  }
+
+  .acts .btn.act-copy,
+  .acts .btn.act-open {
+    padding: 5px 8px;
+    font-size: 12.5px;
+    gap: 4px;
+  }
+}
+
+@media (max-width: 359px) {
+  .acts .btn.act-copy span,
+  .acts .btn.act-open span {
+    display: none;
+  }
 }
 
 .acts .btn[data-tip]:hover::after,
@@ -1886,7 +1936,7 @@ pre {
   gap: 12px;
   align-items: center;
   padding: 12px 14px;
-  border-bottom: 2px solid color-mix(in srgb, var(--ink) 14%, transparent);
+  border-bottom: 2.5px solid var(--ink);
 }
 
 .cmp-row:last-child {
@@ -1915,13 +1965,62 @@ pre {
     display: none;
   }
 
+  .cmp-row:nth-child(2) {
+    border-radius: 13px 13px 0 0;
+  }
+
+  .cmp-row:nth-child(2):last-child {
+    border-radius: 13px;
+  }
+
   .cmp-row {
-    grid-template-columns: 1fr;
-    gap: 10px;
-    padding: 14px;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "item item"
+      "status note"
+      "tags tags"
+      "actions actions";
+    gap: 8px 10px;
+    padding: 12px;
+    align-items: center;
+  }
+
+  .cmp-item {
+    grid-area: item;
+  }
+
+  .cmp-status {
+    grid-area: status;
+  }
+
+  .cmp-note {
+    grid-area: note;
+    min-width: 0;
+  }
+
+  .cmp-tags {
+    grid-area: tags;
   }
 
   .cmp-actions {
+    grid-area: actions;
     justify-content: flex-start;
+    padding-top: 6px;
+    border-top: 2px dashed color-mix(in srgb, var(--ink) 45%, transparent);
+  }
+
+  .cmp-desc {
+    display: none !important;
+  }
+
+  .cmp-note-btn {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .cmp-actions .btn {
+    box-shadow: none;
+    padding: 5px 9px;
   }
 }

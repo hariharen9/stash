@@ -32,11 +32,12 @@ import {
 } from "./hooks/useOfflineQueue";
 import { useSettings } from "./hooks/useSettings";
 import { convexApi } from "./lib/convexApi";
-import { collectTags } from "./lib/group";
+import { collectSites, collectTags, countForFilter } from "./lib/group";
 import type { QueuedSave } from "./lib/offlineQueue";
 import { filterItems } from "./lib/search";
 import {
   FILTER_LIST,
+  SMART_FILTER_LIST,
   type FilterType,
   type ItemStatus,
   type StashItem,
@@ -61,6 +62,7 @@ type ActiveSheet =
   | { kind: "settings" }
   | { kind: "importExport"; tab: "import" | "export" }
   | { kind: "tagManager" }
+  | { kind: "mobileFilters" }
   | { kind: "snooze"; itemId: string }
   | { kind: "multiLinks"; urls: string[]; inlineTags: string[]; raw: string }
   | { kind: "palette" }
@@ -124,7 +126,16 @@ function AuthenticatedApp() {
   const [query, setQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<Set<string> | null>(null);
   const [animatedIds, setAnimatedIds] = useState<Set<string>>(() => new Set());
-  const [resurfaceDismissed, setResurfaceDismissed] = useState(false);
+  const [resurfaceDismissed, setResurfaceDismissed] = useState<boolean>(() => {
+    try {
+      return (
+        localStorage.getItem("stash-resurface-dismissed") ===
+        new Date().toDateString()
+      );
+    } catch {
+      return false;
+    }
+  });
   const [activeSheet, setActiveSheet] = useState<ActiveSheet>(null);
   const [ctxMenu, setCtxMenu] = useState<{
     item: StashItem;
@@ -280,7 +291,8 @@ function AuthenticatedApp() {
     const lenis = new Lenis({
       autoRaf: true,
       smoothWheel: true,
-      prevent: (node) => Boolean(node.closest(".sheet, .chips, .ctx")),
+      prevent: (node) =>
+        Boolean(node.closest(".sheet, .chips, .ctx, textarea, .cap-area")),
     });
     return () => lenis.destroy();
   }, []);
@@ -709,6 +721,7 @@ function AuthenticatedApp() {
             setSite((cur) => (cur === s ? null : s));
           }}
           onOpenTagManager={() => setActiveSheet({ kind: "tagManager" })}
+          onOpenMobileFilters={() => setActiveSheet({ kind: "mobileFilters" })}
           onOpenHelp={() => setActiveSheet({ kind: "help" })}
           onOpenSettings={() => setActiveSheet({ kind: "settings" })}
         />
@@ -775,8 +788,19 @@ function AuthenticatedApp() {
               isSelecting={selectedIds !== null}
               selectedIds={selectedIds ?? new Set()}
               animatedIds={animatedIds}
+              resurfaceEnabled={settings.resurfaceEnabled}
               resurfaceDismissed={resurfaceDismissed}
-              onDismissResurface={() => setResurfaceDismissed(true)}
+              onDismissResurface={() => {
+                setResurfaceDismissed(true);
+                try {
+                  localStorage.setItem(
+                    "stash-resurface-dismissed",
+                    new Date().toDateString(),
+                  );
+                } catch {
+                  // Ignore storage errors
+                }
+              }}
               onEmptyTrash={() => {
                 const trashCount = items.filter((i) => i.trashedAt).length;
                 setActiveSheet({
@@ -922,6 +946,122 @@ function AuthenticatedApp() {
             onToast={showToast}
             onClose={() => setActiveSheet(null)}
           />
+        )}
+
+        {activeSheet?.kind === "mobileFilters" && (
+          <div className="set-wrap">
+            <div className="set-head">
+              <h2>Filters, Sites & Tags</h2>
+              <span className="mut">Jump to any view</span>
+            </div>
+            <div style={{ display: "grid", gap: "12px", maxHeight: "65vh", overflowY: "auto" }}>
+              <div>
+                <div className="set-sec-ttl" style={{ marginBottom: "6px" }}>Library</div>
+                <div className="row" style={{ flexWrap: "wrap", gap: "6px" }}>
+                  {FILTER_LIST.map(([f, label]) => (
+                    <button
+                      key={f}
+                      type="button"
+                      className={`chip${filter === f && !tag && !site ? " on" : ""}`}
+                      onClick={() => {
+                        setFilter(f);
+                        setTag(null);
+                        setSite(null);
+                        setActiveSheet(null);
+                      }}
+                    >
+                      <span>{label}</span>
+                      <span className="n">{countForFilter(items, f)}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <div className="set-sec-ttl" style={{ marginBottom: "6px" }}>Smart Views</div>
+                <div className="row" style={{ flexWrap: "wrap", gap: "6px" }}>
+                  {SMART_FILTER_LIST.map(([f, label]) => (
+                    <button
+                      key={f}
+                      type="button"
+                      className={`chip${filter === f && !tag && !site ? " on" : ""}`}
+                      onClick={() => {
+                        setFilter(f);
+                        setTag(null);
+                        setSite(null);
+                        setActiveSheet(null);
+                      }}
+                    >
+                      <span>{label}</span>
+                      <span className="n">{countForFilter(items, f)}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {collectSites(items).length > 0 && (
+                <div>
+                  <div className="set-sec-ttl" style={{ marginBottom: "6px" }}>Sites</div>
+                  <div className="row" style={{ flexWrap: "wrap", gap: "6px" }}>
+                    {collectSites(items).slice(0, 12).map(({ site: s, count }) => (
+                      <button
+                        key={s}
+                        type="button"
+                        className={`chip${site === s ? " on" : ""}`}
+                        onClick={() => {
+                          setTag(null);
+                          setFilter("all");
+                          setSite((cur) => (cur === s ? null : s));
+                          setActiveSheet(null);
+                        }}
+                      >
+                        <span>{s}</span>
+                        <span className="n">{count}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {existingTags.length > 0 && (
+                <div>
+                  <div className="row" style={{ marginBottom: "6px" }}>
+                    <span className="set-sec-ttl">Tags</span>
+                    <span className="sp" />
+                    <button
+                      type="button"
+                      className="tag"
+                      onClick={() => setActiveSheet({ kind: "tagManager" })}
+                    >
+                      Manage tags
+                    </button>
+                  </div>
+                  <div className="row" style={{ flexWrap: "wrap", gap: "6px" }}>
+                    {existingTags.map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        className={`chip${tag === t ? " on" : ""}`}
+                        onClick={() => {
+                          setSite(null);
+                          setTag((cur) => (cur === t ? null : t));
+                          setActiveSheet(null);
+                        }}
+                      >
+                        #{t}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+            <div className="set-foot">
+              <span className="sp" />
+              <button type="button" className="btn pri" onClick={() => setActiveSheet(null)}>
+                Done
+              </button>
+            </div>
+          </div>
         )}
 
         {activeSheet?.kind === "tagManager" && (

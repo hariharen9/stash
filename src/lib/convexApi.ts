@@ -190,11 +190,13 @@ export const convexApi = {
         defaultView?: "list" | "grid";
         sort?: SortType;
         accent?: number;
+        customAccent?: string;
         onboardingSeen?: boolean;
         installDismissed?: boolean;
         autoTagEnabled?: boolean;
         domainTagRules?: DomainTagRule[];
         keywordTagRules?: KeywordTagRule[];
+        resurfaceEnabled?: boolean;
       },
       null
     >("settings:update"),

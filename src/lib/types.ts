@@ -90,11 +90,13 @@ export interface StashSettings {
   defaultView: "list" | "grid";
   sort: SortType;
   accent: number;
+  customAccent?: string;
   onboardingSeen: boolean;
   installDismissed: boolean;
   autoTagEnabled: boolean;
   domainTagRules: DomainTagRule[];
   keywordTagRules: KeywordTagRule[];
+  resurfaceEnabled: boolean;
 }
 
 export const ACCENT_PALETTE = [
@@ -103,6 +105,11 @@ export const ACCENT_PALETTE = [
   "#74c0fc",
   "#8ce99a",
   "#ffa94d",
+  "#d0bfff",
+  "#ff8787",
+  "#66d9e8",
+  "#c0eb75",
+  "#ffc078",
 ] as const;
 
 export const DEFAULT_SETTINGS: StashSettings = {
@@ -111,11 +118,13 @@ export const DEFAULT_SETTINGS: StashSettings = {
   defaultView: "list",
   sort: "new",
   accent: 0,
+  customAccent: "",
   onboardingSeen: false,
   installDismissed: false,
   autoTagEnabled: true,
   domainTagRules: [],
   keywordTagRules: [],
+  resurfaceEnabled: true,
 };
 
 export const FILTER_LIST: ReadonlyArray<[FilterType, string]> = [

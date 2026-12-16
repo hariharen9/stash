@@ -8,11 +8,13 @@ const DEFAULTS = {
   defaultView: "list" as const,
   sort: "new" as const,
   accent: 0,
+  customAccent: "",
   onboardingSeen: false,
   installDismissed: false,
   autoTagEnabled: true,
   domainTagRules: [] as Array<{ domain: string; tag: string }>,
   keywordTagRules: [] as Array<{ keyword: string; tag: string }>,
+  resurfaceEnabled: true,
 };
 
 /** Get the signed-in user's settings, falling back to defaults. */
@@ -32,11 +34,13 @@ export const get = query({
       defaultView: row.defaultView,
       sort: row.sort,
       accent: row.accent,
+      customAccent: row.customAccent ?? "",
       onboardingSeen: row.onboardingSeen,
       installDismissed: row.installDismissed,
       autoTagEnabled: row.autoTagEnabled ?? DEFAULTS.autoTagEnabled,
       domainTagRules: row.domainTagRules ?? DEFAULTS.domainTagRules,
       keywordTagRules: row.keywordTagRules ?? DEFAULTS.keywordTagRules,
+      resurfaceEnabled: row.resurfaceEnabled ?? DEFAULTS.resurfaceEnabled,
     };
   },
 });
@@ -51,6 +55,7 @@ export const update = mutation({
     defaultView: v.optional(v.union(v.literal("list"), v.literal("grid"))),
     sort: v.optional(v.union(v.literal("new"), v.literal("old"), v.literal("az"))),
     accent: v.optional(v.number()),
+    customAccent: v.optional(v.string()),
     onboardingSeen: v.optional(v.boolean()),
     installDismissed: v.optional(v.boolean()),
     autoTagEnabled: v.optional(v.boolean()),
@@ -60,6 +65,7 @@ export const update = mutation({
     keywordTagRules: v.optional(
       v.array(v.object({ keyword: v.string(), tag: v.string() })),
     ),
+    resurfaceEnabled: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
