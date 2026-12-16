@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Clock, Copy, ExternalLink, Pencil, Star } from "lucide-react";
-import type { StashItem } from "../lib/types";
+import { ITEM_STATUS_LIST, type ItemStatus, type StashItem } from "../lib/types";
 import type { CardAction } from "../components/ItemCard";
 import { detectLinkMeta } from "../lib/linkKinds";
 
@@ -8,6 +8,7 @@ interface DetailSheetProps {
   item: StashItem;
   onToggleCheckbox: (item: StashItem, lineIndex: number) => void;
   onAction: (action: CardAction, item: StashItem) => void;
+  onSetStatus?: (item: StashItem, status: ItemStatus | undefined) => void;
   onEdit: (item: StashItem) => void;
   onSelectTag: (tag: string) => void;
   onClose: () => void;
@@ -24,6 +25,7 @@ export function DetailSheet({
   item,
   onToggleCheckbox,
   onAction,
+  onSetStatus,
   onEdit,
   onSelectTag,
   onClose,
@@ -233,6 +235,29 @@ export function DetailSheet({
               );
             }
             return <div key={idx}>{line || "\u00A0"}</div>;
+          })}
+        </div>
+      )}
+
+      {onSetStatus && !item.trashedAt && (
+        <div className="row" style={{ gap: "6px", flexWrap: "wrap", margin: "10px 0" }}>
+          <span className="mut" style={{ fontSize: "12px" }}>Status:</span>
+          {ITEM_STATUS_LIST.map((s) => {
+            const active = item.status === s.value;
+            return (
+              <button
+                key={s.value}
+                type="button"
+                className="tag"
+                style={{
+                  background: active ? s.color : "var(--card)",
+                  fontWeight: active ? 800 : 600,
+                }}
+                onClick={() => onSetStatus(item, active ? undefined : s.value)}
+              >
+                {s.label}
+              </button>
+            );
           })}
         </div>
       )}

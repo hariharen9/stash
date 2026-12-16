@@ -8,12 +8,13 @@ import {
 import {
   extractInlineTags,
   extractMultipleUrls,
+  extractSingleUrlFromMixedText,
   fallbackTitleFromUrl,
   getHostname,
   isUrl,
   normalizeUrl,
 } from "../lib/url";
-import type { DomainTagRule, StashItem } from "../lib/types";
+import type { DomainTagRule, KeywordTagRule, StashItem } from "../lib/types";
 
 export interface UseCaptureOptions {
   enabled: boolean;
@@ -22,6 +23,8 @@ export interface UseCaptureOptions {
   imagesOwnerOnly?: boolean;
   autoTagEnabled?: boolean;
   domainTagRules?: DomainTagRule[];
+  keywordTagRules?: KeywordTagRule[];
+  activeProjectTag?: string | null;
   items: StashItem[];
   createItem: (payload: {
     type: "text" | "link" | "image";
@@ -51,6 +54,8 @@ export function useCapture({
   imagesOwnerOnly = false,
   autoTagEnabled = true,
   domainTagRules = [],
+  keywordTagRules = [],
+  activeProjectTag = null,
   items,
   createItem,
   uploadImageBlob,
@@ -66,15 +71,20 @@ export function useCapture({
     async (
       url: string,
       inlineTags: string[],
-      opts?: { silent?: boolean; customSuccessMsg?: string },
+      opts?: { silent?: boolean; customSuccessMsg?: string; noteText?: string },
     ): Promise<"saved" | "duplicate" | "queued"> => {
       const now = Date.now();
       const siteName = getHostname(url);
       const autoTags = computeAutoTags(url, {
         enabled: autoTagEnabled,
         domainRules: domainTagRules,
+        keywordRules: keywordTagRules,
+        extraText: opts?.noteText,
       });
-      const mergedTags = [...new Set([...inlineTags, ...autoTags])];
+      const projectTags = activeProjectTag ? [activeProjectTag] : [];
+      const mergedTags = [
+        ...new Set([...projectTags, ...inlineTags, ...autoTags]),
+      ];
       const existing = items.find((i) => i.url === url);
 
       if (!isOnline) {
@@ -90,7 +100,7 @@ export function useCapture({
         await enqueueOffline({
           localId,
           type: "link",
-          text: "",
+          text: opts?.noteText ?? "",
           url,
           title: fallbackTitleFromUrl(url),
           siteName,
@@ -105,7 +115,7 @@ export function useCapture({
       try {
         const res = await createItem({
           type: "link",
-          text: "",
+          text: opts?.noteText ?? "",
           url,
           siteName,
           tags: mergedTags,
@@ -126,7 +136,7 @@ export function useCapture({
         await enqueueOffline({
           localId,
           type: "link",
-          text: "",
+          text: opts?.noteText ?? "",
           url,
           title: fallbackTitleFromUrl(url),
           siteName,
@@ -141,6 +151,8 @@ export function useCapture({
     [
       autoTagEnabled,
       domainTagRules,
+      keywordTagRules,
+      activeProjectTag,
       items,
       isOnline,
       enqueueOffline,
@@ -198,13 +210,16 @@ export function useCapture({
 
       // Plain text / checklist note
       const noteText = trimmed || raw.trim();
+      const noteTags = activeProjectTag
+        ? [...new Set([activeProjectTag, ...inlineTags])]
+        : inlineTags;
       if (!isOnline) {
         const localId = `q-${now}-${Math.random().toString(36).slice(2)}`;
         await enqueueOffline({
           localId,
           type: "text",
           text: noteText,
-          tags: inlineTags,
+          tags: noteTags,
           createdAt: now,
         });
         onItemSaved?.(localId);
@@ -216,7 +231,7 @@ export function useCapture({
         const res = await createItem({
           type: "text",
           text: noteText,
-          tags: inlineTags,
+          tags: noteTags,
         });
         onItemSaved?.(res.id);
         onToast(customSuccessMsg ?? "Saved ✓");
@@ -226,7 +241,7 @@ export function useCapture({
           localId,
           type: "text",
           text: noteText,
-          tags: inlineTags,
+          tags: noteTags,
           createdAt: now,
         });
         onItemSaved?.(localId);
@@ -236,6 +251,7 @@ export function useCapture({
     [
       enabled,
       isOnline,
+      activeProjectTag,
       enqueueOffline,
       createItem,
       onToast,
@@ -423,12 +439,21 @@ export function useCapture({
                 });
           await captureImage(file, [p.title, p.text].filter(Boolean).join(" "));
         } else {
-          const candidate =
-            p.url ||
-            (p.text && isUrl(p.text) ? p.text : undefined) ||
-            [p.title, p.text].filter(Boolean).join("\n");
-          if (candidate) {
-            await captureText(candidate, "Received from share sheet ✓");
+          const mixed =
+            !p.url && p.text ? extractSingleUrlFromMixedText(p.text) : null;
+          if (mixed) {
+            await saveSingleLink(mixed.url, [], {
+              customSuccessMsg: "Received from share sheet ✓",
+              noteText: mixed.noteText || p.title || undefined,
+            });
+          } else {
+            const candidate =
+              p.url ||
+              (p.text && isUrl(p.text) ? p.text : undefined) ||
+              [p.title, p.text].filter(Boolean).join("\n");
+            if (candidate) {
+              await captureText(candidate, "Received from share sheet ✓");
+            }
           }
         }
       }
@@ -436,7 +461,7 @@ export function useCapture({
       const cleanUrl = window.location.pathname;
       window.history.replaceState({}, "", cleanUrl);
     });
-  }, [enabled, captureImage, captureText]);
+  }, [enabled, captureImage, captureText, saveSingleLink]);
 
   return { isDragging, captureText, captureLinks, captureImage };
 }

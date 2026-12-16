@@ -20,6 +20,8 @@ interface CaptureBarProps {
   imageStorageEnabled: boolean;
   imagesOwnerOnly?: boolean;
   existingTags: string[];
+  activeProjectTag: string | null;
+  onChangeProjectTag: (tag: string | null) => void;
   onCaptureText: (text: string) => void;
   onCaptureImages: (files: File[]) => void;
 }
@@ -30,11 +32,15 @@ export function CaptureBar({
   imageStorageEnabled,
   imagesOwnerOnly = false,
   existingTags,
+  activeProjectTag,
+  onChangeProjectTag,
   onCaptureText,
   onCaptureImages,
 }: CaptureBarProps) {
   const [value, setValue] = useState("");
   const [expanded, setExpanded] = useState(false);
+  const [editingProject, setEditingProject] = useState(false);
+  const [projectDraft, setProjectDraft] = useState("");
   const [placeholderIdx, setPlaceholderIdx] = useState(0);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -107,8 +113,62 @@ export function CaptureBar({
 
   return (
     <div className="cap" id="cp">
-      <div className="cap-hint">
+      <div className="cap-hint" style={{ flexWrap: "wrap", gap: "6px" }}>
         <b>Quick capture</b>
+        {activeProjectTag ? (
+          <button
+            type="button"
+            className="badge"
+            style={{
+              background: "var(--ac)",
+              cursor: "pointer",
+              border: "2px solid var(--ink)",
+            }}
+            title="Click to clear active project tag"
+            onClick={() => onChangeProjectTag(null)}
+          >
+            📌 #{activeProjectTag} ×
+          </button>
+        ) : editingProject ? (
+          <span className="row" style={{ gap: "4px" }}>
+            <input
+              className="fld"
+              style={{ margin: 0, padding: "2px 8px", width: "130px", fontSize: "12px" }}
+              placeholder="e.g. house-hunt"
+              autoFocus
+              value={projectDraft}
+              onChange={(ev) => setProjectDraft(ev.target.value)}
+              onKeyDown={(ev) => {
+                if (ev.key === "Enter") {
+                  ev.preventDefault();
+                  const clean = projectDraft.trim().toLowerCase().replace(/^#/, "");
+                  if (clean) onChangeProjectTag(clean);
+                  setEditingProject(false);
+                  setProjectDraft("");
+                } else if (ev.key === "Escape") {
+                  setEditingProject(false);
+                }
+              }}
+              onBlur={() => {
+                const clean = projectDraft.trim().toLowerCase().replace(/^#/, "");
+                if (clean) onChangeProjectTag(clean);
+                setEditingProject(false);
+                setProjectDraft("");
+              }}
+            />
+          </span>
+        ) : (
+          <button
+            type="button"
+            className="tag"
+            style={{ fontSize: "11px", padding: "2px 8px", background: "var(--card)" }}
+            title="Pin a project tag so every paste/share auto-tags with it"
+            onClick={() => setEditingProject(true)}
+          >
+            📌 + Project tag
+          </button>
+        )}
+        <span className="sp" />
         <span className="mut">
           Paste anywhere · #tags inline · Shift+↵ for multi-line · <kbd>N</kbd>
         </span>

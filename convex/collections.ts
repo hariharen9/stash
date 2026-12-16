@@ -123,6 +123,7 @@ export const getPublic = query({
           : undefined,
         tags: doc.tags,
         pinned: doc.pinned,
+        status: doc.status,
         createdAt: doc.createdAt,
       })),
     );

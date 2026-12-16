@@ -64,8 +64,8 @@ export function extractInlineTags(input: string): {
 }
 
 /**
- * Extract multiple URLs when the input consists purely of 2+ URLs (separated by
- * whitespace/newlines) plus optional inline #tags. Returns null otherwise.
+ * Extract multiple URLs when the input contains 2+ URLs (even mixed with prose,
+ * such as a WhatsApp message with several links) plus optional inline #tags.
  */
 export function extractMultipleUrls(input: string): {
   urls: string[];
@@ -73,9 +73,37 @@ export function extractMultipleUrls(input: string): {
 } | null {
   const { cleanText, tags: inlineTags } = extractInlineTags(input || "");
   if (!cleanText) return null;
+
+  const found: string[] = [];
   const tokens = cleanText.split(/\s+/).filter(Boolean);
-  if (tokens.length < 2) return null;
-  if (!tokens.every((tok) => isUrl(tok))) return null;
-  const urls = [...new Set(tokens.map((tok) => normalizeUrl(tok)))];
+  for (const rawTok of tokens) {
+    // Strip trailing punctuation like commas or closing parens around URLs
+    const tok = rawTok.replace(/^[(<["']+|[)>\]"',.;!?]+$/g, "");
+    if (isUrl(tok)) {
+      found.push(normalizeUrl(tok));
+    }
+  }
+
+  const urls = [...new Set(found)];
   return urls.length >= 2 ? { urls, inlineTags } : null;
+}
+
+/**
+ * Extract a single URL from mixed share-sheet text (e.g. "2BHK Flat https://99acres.com/...")
+ * and return the remaining prose as an optional note.
+ */
+export function extractSingleUrlFromMixedText(input: string): {
+  url: string;
+  noteText: string;
+} | null {
+  const m = input.match(/https?:\/\/[^\s<>)"']+/i);
+  if (!m) return null;
+  const rawUrl = m[0].replace(/[),.;!?]+$/, "");
+  if (!isUrl(rawUrl)) return null;
+  const url = normalizeUrl(rawUrl);
+  const noteText = input
+    .replace(m[0], "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return { url, noteText };
 }

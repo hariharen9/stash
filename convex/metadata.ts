@@ -73,6 +73,31 @@ function hostnameOf(url: string): string {
   }
 }
 
+const BLOCKED_TITLE_RE =
+  /^(just a moment|access denied|attention required|403 forbidden|404 not found|robot or human|captcha|verify you are human)/i;
+
+function slugFallbackTitle(rawUrl: string): string | undefined {
+  try {
+    const u = new URL(rawUrl);
+    const parts = u.pathname
+      .split("/")
+      .filter(Boolean)
+      .filter((p) => !/^(property|propertydetail|pdp|spid|details|rent|buy|sale)$/i.test(p));
+    // Pick the longest descriptive slug segment
+    const best = parts.sort((a, b) => b.length - a.length)[0];
+    if (!best || best.length < 6) return undefined;
+    const cleaned = decodeURIComponent(best)
+      .replace(/[-_]+/g, " ")
+      .replace(/\b(spid|npspid|id)\s*[a-z0-9]+$/i, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!cleaned || cleaned.length < 4) return undefined;
+    return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+  } catch {
+    return undefined;
+  }
+}
+
 function formatCompactCount(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}m`;
   if (n >= 1_000) return `${(n / 1_000).toFixed(1)}k`;
@@ -564,7 +589,11 @@ export const fetchLinkMetadata = internalAction({
             const ogTitle = extractMeta(text, "property", "og:title");
             const twTitle = extractMeta(text, "name", "twitter:title");
             const docTitle = extractTitleTag(text);
-            title = ogTitle || twTitle || docTitle || fallbackSite;
+            const rawTitle = ogTitle || twTitle || docTitle;
+            title =
+              rawTitle && !BLOCKED_TITLE_RE.test(rawTitle)
+                ? rawTitle
+                : slugFallbackTitle(args.url) || fallbackSite;
 
             description =
               extractMeta(text, "property", "og:description") ||
@@ -589,9 +618,14 @@ export const fetchLinkMetadata = internalAction({
         }
       }
     } catch {
-      // Timeout or network error — fall back to hostname
+      // Timeout or network error — fall back to descriptive URL slug or hostname
+      title = slugFallbackTitle(args.url) || fallbackSite;
     } finally {
       clearTimeout(timer);
+    }
+
+    if (title === fallbackSite) {
+      title = slugFallbackTitle(args.url) || fallbackSite;
     }
 
     await ctx.runMutation(internal.items.applyMetadata, {

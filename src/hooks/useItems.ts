@@ -3,7 +3,7 @@ import { useMutation, useQuery } from "convex/react";
 import { convexApi, type ConvexItemDoc } from "../lib/convexApi";
 import { plainDataLayer, type CreateItemPayload } from "../lib/dataLayer";
 import { cacheItems, getCachedItems } from "../lib/offlineQueue";
-import type { StashItem } from "../lib/types";
+import type { ItemStatus, StashItem } from "../lib/types";
 
 function docToItem(doc: ConvexItemDoc): StashItem {
   return plainDataLayer.decodeItem({
@@ -27,6 +27,7 @@ function docToItem(doc: ConvexItemDoc): StashItem {
     read: doc.read,
     trashedAt: doc.trashedAt,
     snoozedUntil: doc.snoozedUntil,
+    status: doc.status,
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
     loading: doc.loading,
@@ -61,6 +62,7 @@ export function useItems(
   const bulkMutation = useMutation(convexApi.items.bulkUpdate);
   const bulkImportMutation = useMutation(convexApi.items.bulkImport);
   const setSnoozeMutation = useMutation(convexApi.items.setSnooze);
+  const setStatusMutation = useMutation(convexApi.items.setStatus);
   const renameTagMutation = useMutation(convexApi.items.renameTag);
   const deleteTagMutation = useMutation(convexApi.items.deleteTag);
   const generateUploadUrl = useMutation(convexApi.files.generateUploadUrl);
@@ -259,6 +261,14 @@ export function useItems(
     [patchOptimistic, setSnoozeMutation],
   );
 
+  const setStatus = useCallback(
+    async (id: string, status?: ItemStatus) => {
+      patchOptimistic(id, { status });
+      await setStatusMutation({ id, status });
+    },
+    [patchOptimistic, setStatusMutation],
+  );
+
   const renameTag = useCallback(
     async (fromTag: string, toTag: string) => {
       return await renameTagMutation({ fromTag, toTag });
@@ -303,6 +313,7 @@ export function useItems(
     bulkUpdate,
     bulkImport,
     setSnooze,
+    setStatus,
     renameTag,
     deleteTag,
     uploadImageBlob,

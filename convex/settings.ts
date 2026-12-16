@@ -12,6 +12,7 @@ const DEFAULTS = {
   installDismissed: false,
   autoTagEnabled: true,
   domainTagRules: [] as Array<{ domain: string; tag: string }>,
+  keywordTagRules: [] as Array<{ keyword: string; tag: string }>,
 };
 
 /** Get the signed-in user's settings, falling back to defaults. */
@@ -35,6 +36,7 @@ export const get = query({
       installDismissed: row.installDismissed,
       autoTagEnabled: row.autoTagEnabled ?? DEFAULTS.autoTagEnabled,
       domainTagRules: row.domainTagRules ?? DEFAULTS.domainTagRules,
+      keywordTagRules: row.keywordTagRules ?? DEFAULTS.keywordTagRules,
     };
   },
 });
@@ -54,6 +56,9 @@ export const update = mutation({
     autoTagEnabled: v.optional(v.boolean()),
     domainTagRules: v.optional(
       v.array(v.object({ domain: v.string(), tag: v.string() })),
+    ),
+    keywordTagRules: v.optional(
+      v.array(v.object({ keyword: v.string(), tag: v.string() })),
     ),
   },
   handler: async (ctx, args) => {

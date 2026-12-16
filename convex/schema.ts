@@ -28,6 +28,14 @@ export default defineSchema({
     read: v.boolean(),
     trashedAt: v.optional(v.number()),
     snoozedUntil: v.optional(v.number()),
+    status: v.optional(
+      v.union(
+        v.literal("shortlisted"),
+        v.literal("contacted"),
+        v.literal("visited"),
+        v.literal("ruled_out"),
+      ),
+    ),
     loading: v.optional(v.boolean()),
     isSeed: v.optional(v.boolean()),
     searchText: v.string(),
@@ -56,6 +64,9 @@ export default defineSchema({
     autoTagEnabled: v.optional(v.boolean()),
     domainTagRules: v.optional(
       v.array(v.object({ domain: v.string(), tag: v.string() })),
+    ),
+    keywordTagRules: v.optional(
+      v.array(v.object({ keyword: v.string(), tag: v.string() })),
     ),
   }).index("by_owner", ["ownerId"]),
 

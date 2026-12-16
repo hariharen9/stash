@@ -1,4 +1,4 @@
-import { countForFilter, collectTags } from "../lib/group";
+import { collectSites, collectTags, countForFilter } from "../lib/group";
 import { colorForString } from "../lib/url";
 import {
   FILTER_LIST,
@@ -11,25 +11,30 @@ interface FilterChipsProps {
   items: StashItem[];
   activeFilter: FilterType;
   activeTag: string | null;
+  activeSite: string | null;
   isSelecting: boolean;
   onToggleSelect: () => void;
   onSelectFilter: (filter: FilterType) => void;
   onSelectTag: (tag: string) => void;
+  onSelectSite: (site: string) => void;
   onOpenTagManager: () => void;
 }
 
-/** Library filter chips with counts and tag filter chips (horizontal on mobile, sidebar on desktop). */
+/** Library filter chips with counts, sites, and tag filter chips (horizontal on mobile, sidebar on desktop). */
 export function FilterChips({
   items,
   activeFilter,
   activeTag,
+  activeSite,
   isSelecting,
   onToggleSelect,
   onSelectFilter,
   onSelectTag,
+  onSelectSite,
   onOpenTagManager,
 }: FilterChipsProps) {
   const tags = collectTags(items);
+  const sites = collectSites(items).slice(0, 10);
 
   return (
     <div className="chips">
@@ -45,7 +50,7 @@ export function FilterChips({
         <button
           key={filter}
           type="button"
-          className={`chip${activeFilter === filter && !activeTag ? " on" : ""}`}
+          className={`chip${activeFilter === filter && !activeTag && !activeSite ? " on" : ""}`}
           onClick={() => onSelectFilter(filter)}
         >
           <span>{label}</span>
@@ -57,13 +62,29 @@ export function FilterChips({
         <button
           key={filter}
           type="button"
-          className={`chip${activeFilter === filter && !activeTag ? " on" : ""}`}
+          className={`chip${activeFilter === filter && !activeTag && !activeSite ? " on" : ""}`}
           onClick={() => onSelectFilter(filter)}
         >
           <span>{label}</span>
           <span className="n">{countForFilter(items, filter)}</span>
         </button>
       ))}
+      {sites.length > 0 && (
+        <>
+          <div className="grp">Sites</div>
+          {sites.map(({ site, count }) => (
+            <button
+              key={site}
+              type="button"
+              className={`chip${activeSite === site ? " on" : ""}`}
+              onClick={() => onSelectSite(site)}
+            >
+              <span>{site}</span>
+              <span className="n">{count}</span>
+            </button>
+          ))}
+        </>
+      )}
       {tags.length > 0 && (
         <>
           <div className="grp row" style={{ paddingRight: "4px" }}>

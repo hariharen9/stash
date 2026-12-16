@@ -38,6 +38,7 @@ import { filterItems } from "./lib/search";
 import {
   FILTER_LIST,
   type FilterType,
+  type ItemStatus,
   type StashItem,
 } from "./lib/types";
 import { CommandPalette, type PaletteCommand } from "./sheets/CommandPalette";
@@ -117,6 +118,9 @@ function AuthenticatedApp() {
 
   const [filter, setFilter] = useState<FilterType>("all");
   const [tag, setTag] = useState<string | null>(null);
+  const [site, setSite] = useState<string | null>(null);
+  const [activeProjectTag, setActiveProjectTag] = useState<string | null>(null);
+  const [layoutMode, setLayoutMode] = useState<"cards" | "table">("cards");
   const [query, setQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<Set<string> | null>(null);
   const [animatedIds, setAnimatedIds] = useState<Set<string>>(() => new Set());
@@ -247,6 +251,7 @@ function AuthenticatedApp() {
     bulkUpdate,
     bulkImport,
     setSnooze,
+    setStatus,
     renameTag,
     deleteTag,
     uploadImageBlob,
@@ -312,6 +317,8 @@ function AuthenticatedApp() {
     imagesOwnerOnly,
     autoTagEnabled: settings.autoTagEnabled,
     domainTagRules: settings.domainTagRules,
+    keywordTagRules: settings.keywordTagRules,
+    activeProjectTag,
     items,
     createItem,
     uploadImageBlob,
@@ -328,10 +335,11 @@ function AuthenticatedApp() {
       filterItems(items, {
         filter,
         tag,
+        site,
         query,
         sort: settings.sort,
       }),
-    [items, filter, tag, query, settings.sort],
+    [items, filter, tag, site, query, settings.sort],
   );
 
   const existingTags = useMemo(() => collectTags(items), [items]);
@@ -662,6 +670,7 @@ function AuthenticatedApp() {
           if (next.trim().length > 0 && query.trim().length === 0) {
             setFilter("all");
             setTag(null);
+            setSite(null);
           }
           setQuery(next);
         }}
@@ -679,6 +688,7 @@ function AuthenticatedApp() {
           items={items}
           activeFilter={filter}
           activeTag={tag}
+          activeSite={site}
           isSelecting={selectedIds !== null}
           onNewItem={focusCapture}
           onToggleSelect={() =>
@@ -687,8 +697,17 @@ function AuthenticatedApp() {
           onSelectFilter={(f) => {
             setFilter(f);
             setTag(null);
+            setSite(null);
           }}
-          onSelectTag={(t) => setTag((cur) => (cur === t ? null : t))}
+          onSelectTag={(t) => {
+            setSite(null);
+            setTag((cur) => (cur === t ? null : t));
+          }}
+          onSelectSite={(s) => {
+            setTag(null);
+            setFilter("all");
+            setSite((cur) => (cur === s ? null : s));
+          }}
           onOpenTagManager={() => setActiveSheet({ kind: "tagManager" })}
           onOpenHelp={() => setActiveSheet({ kind: "help" })}
           onOpenSettings={() => setActiveSheet({ kind: "settings" })}
@@ -710,6 +729,11 @@ function AuthenticatedApp() {
               imageStorageEnabled={canUploadImages}
               imagesOwnerOnly={imagesOwnerOnly}
               existingTags={existingTags}
+              activeProjectTag={activeProjectTag}
+              onChangeProjectTag={(t) => {
+                setActiveProjectTag(t);
+                if (t) showToast(`Auto-tagging all saves with #${t}`);
+              }}
               onCaptureText={(t) => void captureText(t)}
               onCaptureImages={(files) => {
                 if (files.length === 0) {
@@ -742,8 +766,12 @@ function AuthenticatedApp() {
               visibleItems={visibleItems}
               filter={filter}
               tag={tag}
+              site={site}
               query={query}
               sort={settings.sort}
+              layoutMode={layoutMode}
+              onChangeLayoutMode={setLayoutMode}
+              onClearSite={() => setSite(null)}
               isSelecting={selectedIds !== null}
               selectedIds={selectedIds ?? new Set()}
               animatedIds={animatedIds}
@@ -779,6 +807,13 @@ function AuthenticatedApp() {
               }
               onSelectTag={(t) => setTag((cur) => (cur === t ? null : t))}
               onAction={handleCardAction}
+              onSetStatus={(target, nextStatus: ItemStatus | undefined) => {
+                void setStatus(target.id, nextStatus);
+              }}
+              onQuickNote={(target, nextText) => {
+                void updateItem(target.id, { text: nextText });
+                showToast("Note saved ✓");
+              }}
               onContextMenu={(ev: MouseEvent<HTMLElement>, item: StashItem) =>
                 setCtxMenu({ item, x: ev.clientX, y: ev.clientY })
               }
@@ -805,6 +840,9 @@ function AuthenticatedApp() {
             item={sheetItem}
             onToggleCheckbox={handleToggleCheckbox}
             onAction={handleCardAction}
+            onSetStatus={(target, nextStatus) => {
+              void setStatus(target.id, nextStatus);
+            }}
             onEdit={(item) =>
               setActiveSheet({ kind: "edit", itemId: item.id })
             }

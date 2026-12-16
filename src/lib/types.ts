@@ -14,8 +14,30 @@ export type FilterType =
   | "archived"
   | "trash";
 
+export type ItemStatus =
+  | "shortlisted"
+  | "contacted"
+  | "visited"
+  | "ruled_out";
+
+export const ITEM_STATUS_LIST: ReadonlyArray<{
+  value: ItemStatus;
+  label: string;
+  color: string;
+}> = [
+  { value: "shortlisted", label: "★ Shortlisted", color: "#ffd93d" },
+  { value: "contacted", label: "📞 Contacted", color: "#74c0fc" },
+  { value: "visited", label: "✓ Visited", color: "#8ce99a" },
+  { value: "ruled_out", label: "✕ Ruled out", color: "#ffc9c9" },
+];
+
 export interface DomainTagRule {
   domain: string;
+  tag: string;
+}
+
+export interface KeywordTagRule {
+  keyword: string;
   tag: string;
 }
 
@@ -51,6 +73,7 @@ export interface StashItem {
   read: boolean;
   trashedAt?: number;
   snoozedUntil?: number;
+  status?: ItemStatus;
   createdAt: number;
   updatedAt: number;
   /** True while link metadata action is still running */
@@ -71,6 +94,7 @@ export interface StashSettings {
   installDismissed: boolean;
   autoTagEnabled: boolean;
   domainTagRules: DomainTagRule[];
+  keywordTagRules: KeywordTagRule[];
 }
 
 export const ACCENT_PALETTE = [
@@ -91,6 +115,7 @@ export const DEFAULT_SETTINGS: StashSettings = {
   installDismissed: false,
   autoTagEnabled: true,
   domainTagRules: [],
+  keywordTagRules: [],
 };
 
 export const FILTER_LIST: ReadonlyArray<[FilterType, string]> = [

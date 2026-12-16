@@ -254,6 +254,29 @@ export const setArchived = mutation({
   },
 });
 
+/** Set or clear an item's workflow status (shortlisted, contacted, visited, ruled_out). */
+export const setStatus = mutation({
+  args: {
+    id: v.id("items"),
+    status: v.optional(
+      v.union(
+        v.literal("shortlisted"),
+        v.literal("contacted"),
+        v.literal("visited"),
+        v.literal("ruled_out"),
+      ),
+    ),
+  },
+  handler: async (ctx, args) => {
+    const userId = await requireOwner(ctx);
+    const item = await requireOwnedItem(ctx, userId, args.id);
+    await ctx.db.patch(item._id, {
+      status: args.status,
+      updatedAt: Date.now(),
+    });
+  },
+});
+
 /** Snooze an item until a future timestamp, or clear its snooze. */
 export const setSnooze = mutation({
   args: { id: v.id("items"), snoozedUntil: v.optional(v.number()) },

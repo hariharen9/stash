@@ -1,4 +1,5 @@
 import type { FilterType, SortType, StashItem } from "./types";
+import { getHostname } from "./url";
 import {
   isCurrentlySnoozed,
   isPdfItem,
@@ -27,17 +28,18 @@ export function buildSearchText(parts: {
     .join(" ");
 }
 
-/** Filter and sort items by library filter, tag, and whitespace-split search query. */
+/** Filter and sort items by library filter, tag, site domain, and search query. */
 export function filterItems(
   items: StashItem[],
   opts: {
     filter: FilterType;
     tag: string | null;
+    site?: string | null;
     query: string;
     sort: SortType;
   },
 ): StashItem[] {
-  const { filter, tag, query, sort } = opts;
+  const { filter, tag, site = null, query, sort } = opts;
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
 
   const now = Date.now();
@@ -65,6 +67,12 @@ export function filterItems(
       return false;
     }
     if (tag && !item.tags.includes(tag)) return false;
+    if (site) {
+      if (item.type !== "link" || !item.url) return false;
+      if (getHostname(item.url).toLowerCase() !== site.toLowerCase()) {
+        return false;
+      }
+    }
     if (words.length > 0) {
       const haystack = buildSearchText(item).toLowerCase();
       return words.every((w) => haystack.includes(w));

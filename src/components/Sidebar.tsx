@@ -5,11 +5,13 @@ interface SidebarProps {
   items: StashItem[];
   activeFilter: FilterType;
   activeTag: string | null;
+  activeSite: string | null;
   isSelecting: boolean;
   onNewItem: () => void;
   onToggleSelect: () => void;
   onSelectFilter: (filter: FilterType) => void;
   onSelectTag: (tag: string) => void;
+  onSelectSite: (site: string) => void;
   onOpenTagManager: () => void;
   onOpenHelp: () => void;
   onOpenSettings: () => void;
@@ -20,11 +22,13 @@ export function Sidebar({
   items,
   activeFilter,
   activeTag,
+  activeSite,
   isSelecting,
   onNewItem,
   onToggleSelect,
   onSelectFilter,
   onSelectTag,
+  onSelectSite,
   onOpenTagManager,
   onOpenHelp,
   onOpenSettings,
@@ -51,10 +55,12 @@ export function Sidebar({
         items={items}
         activeFilter={activeFilter}
         activeTag={activeTag}
+        activeSite={activeSite}
         isSelecting={isSelecting}
         onToggleSelect={onToggleSelect}
         onSelectFilter={onSelectFilter}
         onSelectTag={onSelectTag}
+        onSelectSite={onSelectSite}
         onOpenTagManager={onOpenTagManager}
       />
 

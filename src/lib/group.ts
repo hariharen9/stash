@@ -1,4 +1,5 @@
 import { detectLinkMeta } from "./linkKinds";
+import { getHostname } from "./url";
 import type { FilterType, SortType, StashItem } from "./types";
 
 const DAY_MS = 86_400_000;
@@ -78,6 +79,26 @@ export function collectTags(items: StashItem[]): string[] {
     }
   }
   return [...set].sort();
+}
+
+/** Collect top link domains (e.g. 99acres.com, magicbricks.com) with counts. */
+export function collectSites(
+  items: StashItem[],
+  now = Date.now(),
+): Array<{ site: string; count: number }> {
+  const counts = new Map<string, number>();
+  for (const item of items) {
+    if (item.archived || item.trashedAt || isCurrentlySnoozed(item, now)) {
+      continue;
+    }
+    if (item.type !== "link" || !item.url) continue;
+    const host = getHostname(item.url).toLowerCase();
+    if (!host) continue;
+    counts.set(host, (counts.get(host) ?? 0) + 1);
+  }
+  return [...counts.entries()]
+    .map(([site, count]) => ({ site, count }))
+    .sort((a, b) => b.count - a.count || a.site.localeCompare(b.site));
 }
 
 function effectiveTimestamp(item: StashItem, now: number): number {

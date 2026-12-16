@@ -3,7 +3,9 @@ import type { ConvexAuthApi } from "@convex-dev/auth/react";
 import type { useSignInWithUsernamePassword, useSignUpWithUsernamePassword } from "@convex-dev/auth/methods/username-password/react";
 import type {
   DomainTagRule,
+  ItemStatus,
   ItemType,
+  KeywordTagRule,
   PublicCollection,
   SortType,
   StashSettings,
@@ -33,6 +35,7 @@ export interface ConvexItemDoc {
   read: boolean;
   trashedAt?: number;
   snoozedUntil?: number;
+  status?: ItemStatus;
   loading?: boolean;
   isSeed?: boolean;
   searchText: string;
@@ -131,6 +134,11 @@ export const convexApi = {
       { id: string; snoozedUntil?: number },
       null
     >("items:setSnooze"),
+    setStatus: makeFunctionReference<
+      "mutation",
+      { id: string; status?: ItemStatus },
+      null
+    >("items:setStatus"),
     renameTag: makeFunctionReference<
       "mutation",
       { fromTag: string; toTag: string },
@@ -186,6 +194,7 @@ export const convexApi = {
         installDismissed?: boolean;
         autoTagEnabled?: boolean;
         domainTagRules?: DomainTagRule[];
+        keywordTagRules?: KeywordTagRule[];
       },
       null
     >("settings:update"),
@@ -225,6 +234,7 @@ export const convexApi = {
           imageUrl?: string;
           tags: string[];
           pinned: boolean;
+          status?: ItemStatus;
           createdAt: number;
         }>;
       } | null

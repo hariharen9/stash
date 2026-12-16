@@ -18,7 +18,7 @@ import { splitHighlight } from "../lib/search";
 import { colorForString, getHostname } from "../lib/url";
 import { detectLinkMeta } from "../lib/linkKinds";
 import { formatDuration } from "../lib/youtube";
-import type { StashItem } from "../lib/types";
+import { ITEM_STATUS_LIST, type ItemStatus, type StashItem } from "../lib/types";
 
 export type CardAction =
   | "copy"
@@ -46,6 +46,8 @@ interface ItemCardProps {
   onOpenLightbox: (item: StashItem) => void;
   onSelectTag: (tag: string) => void;
   onAction: (action: CardAction, item: StashItem) => void;
+  onSetStatus?: (item: StashItem, status: ItemStatus | undefined) => void;
+  onQuickNote?: (item: StashItem, text: string) => void;
   onContextMenu: (ev: MouseEvent<HTMLElement>, item: StashItem) => void;
   onFocusCard: (id: string) => void;
 }
@@ -83,12 +85,16 @@ export function ItemCard({
   onOpenLightbox,
   onSelectTag,
   onAction,
+  onSetStatus,
+  onQuickNote,
   onContextMenu,
   onFocusCard,
 }: ItemCardProps) {
   const [thumbFailed, setThumbFailed] = useState(false);
   const [faviconFailed, setFaviconFailed] = useState(false);
   const [exiting, setExiting] = useState(false);
+  const [editingNote, setEditingNote] = useState(false);
+  const [noteDraft, setNoteDraft] = useState(item.text || "");
 
   const swipe = useSwipe({
     disabled: isSelecting || Boolean(item.trashedAt),
@@ -236,6 +242,37 @@ export function ItemCard({
             ⏰ {new Date(item.snoozedUntil).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
           </span>
         )}
+        {(() => {
+          const statusMeta = ITEM_STATUS_LIST.find((s) => s.value === item.status);
+          if (!statusMeta && !onSetStatus) return null;
+          const nextStatus = (): ItemStatus | undefined => {
+            if (!item.status) return ITEM_STATUS_LIST[0].value;
+            const idx = ITEM_STATUS_LIST.findIndex((s) => s.value === item.status);
+            return idx >= 0 && idx < ITEM_STATUS_LIST.length - 1
+              ? ITEM_STATUS_LIST[idx + 1].value
+              : undefined;
+          };
+          return (
+            <button
+              type="button"
+              className="badge"
+              data-a="status"
+              data-tip="Cycle status (Shortlisted → Contacted → Visited → Ruled out)"
+              style={{
+                background: statusMeta ? statusMeta.color : "var(--card)",
+                cursor: "pointer",
+                border: "2px solid var(--ink)",
+                opacity: statusMeta ? 1 : 0.72,
+              }}
+              onClick={(ev) => {
+                ev.stopPropagation();
+                onSetStatus?.(item, nextStatus());
+              }}
+            >
+              {statusMeta ? statusMeta.label : "+ Status"}
+            </button>
+          );
+        })()}
         <span className="sp" />
         <span className="mut">{timeAgo(item.createdAt)}</span>
       </div>
@@ -312,6 +349,61 @@ export function ItemCard({
             item.description && (
               <div className="desc-snip">
                 <Highlighted text={item.description} query={query} />
+              </div>
+            )
+          )}
+          {onQuickNote && !item.trashedAt && (
+            editingNote ? (
+              <form
+                className="row"
+                data-a="qnote"
+                style={{ marginTop: "6px", gap: "6px" }}
+                onClick={(ev) => ev.stopPropagation()}
+                onSubmit={(ev) => {
+                  ev.preventDefault();
+                  onQuickNote(item, noteDraft.trim());
+                  setEditingNote(false);
+                }}
+              >
+                <input
+                  className="fld"
+                  style={{ margin: 0, flex: 1, padding: "5px 8px", fontSize: "13px" }}
+                  placeholder="e.g. ₹85L · 2BHK · East facing · Called broker"
+                  autoFocus
+                  value={noteDraft}
+                  onChange={(ev) => setNoteDraft(ev.target.value)}
+                  onKeyDown={(ev) => {
+                    if (ev.key === "Escape") {
+                      setNoteDraft(item.text || "");
+                      setEditingNote(false);
+                    }
+                  }}
+                />
+                <button type="submit" className="btn pri" style={{ padding: "5px 10px" }}>
+                  Save
+                </button>
+              </form>
+            ) : (
+              <div style={{ marginTop: "6px" }}>
+                <button
+                  type="button"
+                  className="tag"
+                  data-a="qnote"
+                  style={{
+                    fontSize: "11px",
+                    background: item.text ? "var(--ac)" : "var(--card)",
+                    maxWidth: "100%",
+                    textAlign: "left",
+                  }}
+                  title="Click to add or edit personal note"
+                  onClick={(ev) => {
+                    ev.stopPropagation();
+                    setNoteDraft(item.text || "");
+                    setEditingNote(true);
+                  }}
+                >
+                  {item.text ? `📝 ${item.text}` : "+ Quick note"}
+                </button>
               </div>
             )
           )}

@@ -1,6 +1,8 @@
 import type { MouseEvent } from "react";
+import { LayoutGrid, Table2 } from "lucide-react";
 import { groupItems } from "../lib/group";
-import type { FilterType, SortType, StashItem } from "../lib/types";
+import type { FilterType, ItemStatus, SortType, StashItem } from "../lib/types";
+import { ComparisonTable } from "./ComparisonTable";
 import { ItemCard, type CardAction } from "./ItemCard";
 import { ResurfaceCard } from "./ResurfaceCard";
 
@@ -11,8 +13,12 @@ interface TimelineProps {
   visibleItems: StashItem[];
   filter: FilterType;
   tag: string | null;
+  site: string | null;
   query: string;
   sort: SortType;
+  layoutMode: "cards" | "table";
+  onChangeLayoutMode: (mode: "cards" | "table") => void;
+  onClearSite: () => void;
   isSelecting: boolean;
   selectedIds: Set<string>;
   animatedIds: Set<string>;
@@ -26,18 +32,24 @@ interface TimelineProps {
   onOpenLightbox: (item: StashItem) => void;
   onSelectTag: (tag: string) => void;
   onAction: (action: CardAction, item: StashItem) => void;
+  onSetStatus: (item: StashItem, status: ItemStatus | undefined) => void;
+  onQuickNote: (item: StashItem, text: string) => void;
   onContextMenu: (ev: MouseEvent<HTMLElement>, item: StashItem) => void;
   onFocusCard: (id: string) => void;
 }
 
-/** Timeline with optional Trash banner, daily ResurfaceCard, grouped cards, and empty state. */
+/** Timeline with optional Trash banner, daily ResurfaceCard, Cards/Table toggle, and empty state. */
 export function Timeline({
   allItems,
   visibleItems,
   filter,
   tag,
+  site,
   query,
   sort,
+  layoutMode,
+  onChangeLayoutMode,
+  onClearSite,
   isSelecting,
   selectedIds,
   animatedIds,
@@ -51,6 +63,8 @@ export function Timeline({
   onOpenLightbox,
   onSelectTag,
   onAction,
+  onSetStatus,
+  onQuickNote,
   onContextMenu,
   onFocusCard,
 }: TimelineProps) {
@@ -62,6 +76,7 @@ export function Timeline({
     filter === "all" &&
     !query &&
     !tag &&
+    !site &&
     !isSelecting &&
     !resurfaceDismissed
   ) {
@@ -80,6 +95,44 @@ export function Timeline({
   return (
     <>
       <div id="hd">
+        {visibleItems.length > 0 && (
+          <div className="row" style={{ margin: "6px 0 10px", gap: "8px", flexWrap: "wrap" }}>
+            {site && (
+              <button
+                type="button"
+                className="badge"
+                style={{ background: "var(--ac)", cursor: "pointer", border: "2px solid var(--ink)" }}
+                onClick={onClearSite}
+              >
+                🌐 {site} ×
+              </button>
+            )}
+            <span className="mut">
+              {visibleItems.length} item{visibleItems.length === 1 ? "" : "s"}
+            </span>
+            <span className="sp" />
+            <div className="set-seg" style={{ flex: "0 0 auto" }}>
+              <button
+                type="button"
+                className={`btn icon-btn set-seg-btn${layoutMode === "cards" ? " pri" : ""}`}
+                style={{ padding: "4px 10px" }}
+                onClick={() => onChangeLayoutMode("cards")}
+              >
+                <LayoutGrid size={13} strokeWidth={2.5} aria-hidden="true" />
+                <span>Cards</span>
+              </button>
+              <button
+                type="button"
+                className={`btn icon-btn set-seg-btn${layoutMode === "table" ? " pri" : ""}`}
+                style={{ padding: "4px 10px" }}
+                onClick={() => onChangeLayoutMode("table")}
+              >
+                <Table2 size={13} strokeWidth={2.5} aria-hidden="true" />
+                <span>Table</span>
+              </button>
+            </div>
+          </div>
+        )}
         {filter === "trash" && visibleItems.length > 0 && (
           <div className="row" style={{ margin: "6px 0" }}>
             <span className="mut">Trash is emptied after 30 days.</span>
@@ -100,36 +153,48 @@ export function Timeline({
 
       <div id="out">
         {visibleItems.length > 0 ? (
-          groups.map((group) => (
-            <div key={group.label}>
-              <div className="day">{group.label}</div>
-              <div className="list">
-                {group.items.map((item) => {
-                  const idx = cardIndex++;
-                  return (
-                    <ItemCard
-                      key={item.id}
-                      item={item}
-                      index={idx}
-                      query={query}
-                      isSelecting={isSelecting}
-                      isSelected={selectedIds.has(item.id)}
-                      animateIn={animatedIds.has(item.id)}
-                      onToggleSelect={onToggleSelect}
-                      onStartSelect={onStartSelect}
-                      onToggleCheckbox={onToggleCheckbox}
-                      onOpenDetail={onOpenDetail}
-                      onOpenLightbox={onOpenLightbox}
-                      onSelectTag={onSelectTag}
-                      onAction={onAction}
-                      onContextMenu={onContextMenu}
-                      onFocusCard={onFocusCard}
-                    />
-                  );
-                })}
+          layoutMode === "table" ? (
+            <ComparisonTable
+              items={visibleItems}
+              onOpenDetail={onOpenDetail}
+              onSetStatus={onSetStatus}
+              onQuickNote={onQuickNote}
+              onAction={onAction}
+            />
+          ) : (
+            groups.map((group) => (
+              <div key={group.label}>
+                <div className="day">{group.label}</div>
+                <div className="list">
+                  {group.items.map((item) => {
+                    const idx = cardIndex++;
+                    return (
+                      <ItemCard
+                        key={item.id}
+                        item={item}
+                        index={idx}
+                        query={query}
+                        isSelecting={isSelecting}
+                        isSelected={selectedIds.has(item.id)}
+                        animateIn={animatedIds.has(item.id)}
+                        onToggleSelect={onToggleSelect}
+                        onStartSelect={onStartSelect}
+                        onToggleCheckbox={onToggleCheckbox}
+                        onOpenDetail={onOpenDetail}
+                        onOpenLightbox={onOpenLightbox}
+                        onSelectTag={onSelectTag}
+                        onAction={onAction}
+                        onSetStatus={onSetStatus}
+                        onQuickNote={onQuickNote}
+                        onContextMenu={onContextMenu}
+                        onFocusCard={onFocusCard}
+                      />
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          ))
+            ))
+          )
         ) : (
           <div className="empty">
             <div style={{ fontSize: "42px" }}>{query ? "🔍" : "📭"}</div>

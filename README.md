@@ -58,13 +58,17 @@ Stash lets every user bring their own backend in under 5 minutes without provisi
 - **Drag & drop:** Drop text or image files anywhere onto the window.
 - **Inline `#tags`:** Type `#dev #reading` anywhere in a capture (e.g. `https://react.dev/learn#hooks #dev #react`)—Stash extracts standalone tags without breaking URL `#fragments`.
 - **Expandable todo & note composer:** Single-line `Enter` saves instantly; `Shift + Enter` expands into a multi-line composer with `+ ☐ Todo` (`- [ ] `) and quick `+#tag` chips.
-- **Multi-link paste splitting:** Pasting multiple URLs at once offers a 1-click prompt to split them into separate enriched link cards (or keep them as a single note).
-- **Auto-tagging & domain rules:** Automatically tags saved links by type (`youtube` → `#video`, `github` → `#repo`, `.pdf` → `#pdf`, etc.) plus custom domain rules (`arxiv.org` → `#research`) configured in Settings.
+- **Multi-link paste splitting:** Pasting multiple URLs at once—even inside a WhatsApp or chat message with prose—offers a 1-click prompt to split them into separate enriched link cards (or keep them as a single note).
+- **Sticky Project Tag (`📌 + Project tag`):** Pin an active project tag (e.g. `#house-hunt`) in the capture bar so every pasted link, note, or Android share-sheet item is tagged automatically.
+- **Auto-tagging, domain & keyword rules:** Automatically tags saved links by type (`youtube` → `#video`, `github` → `#repo`, `.pdf` → `#pdf`, `99acres`/`magicbricks`/`housing`/`nobroker` → `#housing`, etc.) plus custom domain (`arxiv.org` → `#research`) and keyword (`3bhk` → `#3bhk`) rules configured in Settings.
 - **Duplicate link protection:** Saving an existing URL bumps it back to the top and offers an `Open` toast action instead of creating duplicates.
-- **Android Share Target:** Installed PWAs receive links, text, and images directly from Android's system share sheet (`POST /share` handled by the service worker).
+- **Android Share Target:** Installed PWAs receive links, mixed `"title + URL"` shares, text, and images directly from Android's system share sheet (`POST /share` handled by the service worker).
 
 ### Organization, Notes & Todos
 
+- **Inline Quick Notes & Workflow Status:** Add personal notes (like price, specs, or broker contact) directly on link cards without opening a modal, and track stages (`★ Shortlisted`, `📞 Contacted`, `✓ Visited`, `✕ Ruled out`).
+- **Comparison Table View (`Cards | Table`):** Switch any filtered view or tag into a side-by-side comparison table with inline note editing and status dropdowns (works cleanly on both desktop and mobile).
+- **Sites / Portals Filter:** Automatically groups saved links by domain (e.g. `99acres.com`, `magicbricks.com`, `github.com`) in the sidebar.
 - **Interactive card checklists:** `- [ ]` and `- [x]` lines render as real clickable checkboxes directly inside timeline cards and the detail modal, complete with a live `X/Y done` progress pill.
 - **Snooze / "Remind me":** Snooze any item until Tomorrow, This Weekend, or Next Monday—it hides from **All** (and lives in **Snoozed**) until due, then resurfaces at the top.
 - **Smart Views:** One-click sidebar filters for **Untagged**, **Videos to Watch**, **PDFs**, and **Snoozed**.
@@ -221,7 +225,7 @@ src/
     search.ts        # Client-side filtering & safe <mark> highlight splitting
     url.ts           # URL detection, multi-URL splitting, normalization & inline #tag extraction
   hooks/             # useItems, useCapture, useOfflineQueue, useSettings, useSwipe, useHotkeys
-  components/        # Header, Sidebar, CaptureBar, BulkBar, Timeline, ItemCard, ResurfaceCard, PublicCollectionView
+  components/        # Header, Sidebar, CaptureBar, BulkBar, Timeline, ComparisonTable, ItemCard, ResurfaceCard, PublicCollectionView
   sheets/            # DetailSheet, EditSheet, SettingsSheet, TagManagerSheet, ImportExportSheet, CommandPalette, Onboarding, Help
 ```
 

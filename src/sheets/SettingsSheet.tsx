@@ -44,6 +44,21 @@ export function SettingsSheet({
 }: SettingsSheetProps) {
   const [ruleDomain, setRuleDomain] = useState("");
   const [ruleTag, setRuleTag] = useState("");
+  const [kwText, setKwText] = useState("");
+  const [kwTag, setKwTag] = useState("");
+
+  const addKeywordRule = () => {
+    const cleanKw = kwText.trim().toLowerCase();
+    const cleanTag = kwTag.trim().toLowerCase().replace(/^#/, "");
+    if (!cleanKw || !cleanTag) return;
+    const next = [
+      ...settings.keywordTagRules.filter((r) => r.keyword !== cleanKw),
+      { keyword: cleanKw, tag: cleanTag },
+    ];
+    onUpdate({ keywordTagRules: next });
+    setKwText("");
+    setKwTag("");
+  };
 
   const addDomainRule = () => {
     const cleanDomain = ruleDomain.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0];
@@ -295,6 +310,80 @@ export function SettingsSheet({
                         onUpdate({
                           domainTagRules: settings.domainTagRules.filter(
                             (x) => x.domain !== r.domain,
+                          ),
+                        })
+                      }
+                    >
+                      <X size={12} strokeWidth={2.8} aria-hidden="true" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+
+            <div className="row" style={{ gap: "6px", marginTop: "6px" }}>
+              <input
+                className="fld"
+                style={{ margin: 0, flex: 1 }}
+                placeholder="Keyword (e.g. 3bhk, indiranagar)"
+                aria-label="Rule keyword"
+                value={kwText}
+                onChange={(ev) => setKwText(ev.target.value)}
+              />
+              <input
+                className="fld"
+                style={{ margin: 0, width: "120px" }}
+                placeholder="#3bhk"
+                aria-label="Keyword rule tag"
+                value={kwTag}
+                onChange={(ev) => setKwTag(ev.target.value)}
+                onKeyDown={(ev) => {
+                  if (ev.key === "Enter") {
+                    ev.preventDefault();
+                    addKeywordRule();
+                  }
+                }}
+              />
+              <button
+                type="button"
+                className="btn pri icon-btn"
+                onClick={addKeywordRule}
+              >
+                <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
+                <span>Add</span>
+              </button>
+            </div>
+            {settings.keywordTagRules.length > 0 && (
+              <div className="row" style={{ flexWrap: "wrap", gap: "6px" }}>
+                {settings.keywordTagRules.map((r) => (
+                  <span
+                    key={r.keyword}
+                    className="tag"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "5px",
+                      background: "var(--card)",
+                    }}
+                  >
+                    <span>
+                      “{r.keyword}” → #{r.tag}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={`Remove ${r.keyword} rule`}
+                      style={{
+                        background: "none",
+                        border: 0,
+                        padding: 0,
+                        cursor: "pointer",
+                        color: "inherit",
+                        display: "inline-flex",
+                      }}
+                      onClick={() =>
+                        onUpdate({
+                          keywordTagRules: settings.keywordTagRules.filter(
+                            (x) => x.keyword !== r.keyword,
                           ),
                         })
                       }

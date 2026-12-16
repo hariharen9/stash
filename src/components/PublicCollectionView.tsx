@@ -4,6 +4,7 @@ import { Copy, ExternalLink } from "lucide-react";
 import { convexApi } from "../lib/convexApi";
 import { timeAgo } from "../lib/group";
 import { detectLinkMeta } from "../lib/linkKinds";
+import { ITEM_STATUS_LIST } from "../lib/types";
 import { colorForString, getHostname } from "../lib/url";
 
 interface PublicCollectionViewProps {
@@ -116,6 +117,14 @@ export function PublicCollectionView({ slug }: PublicCollectionViewProps) {
                   >
                     {linkMeta ? linkMeta.badgeLabel : item.type === "text" ? "note" : item.type}
                   </span>
+                  {(() => {
+                    const statusMeta = ITEM_STATUS_LIST.find((s) => s.value === item.status);
+                    return statusMeta ? (
+                      <span className="badge" style={{ background: statusMeta.color }}>
+                        {statusMeta.label}
+                      </span>
+                    ) : null;
+                  })()}
                   <span className="sp" />
                   <span className="mut">{timeAgo(item.createdAt)}</span>
                 </div>
