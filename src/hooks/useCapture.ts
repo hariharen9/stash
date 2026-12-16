@@ -18,6 +18,8 @@ import type { DomainTagRule, KeywordTagRule, StashItem } from "../lib/types";
 
 export interface UseCaptureOptions {
   enabled: boolean;
+  /** When true (e.g. vault view open), page-wide paste/drop capture is disabled. */
+  paused?: boolean;
   isOnline: boolean;
   imageStorageEnabled: boolean;
   imagesOwnerOnly?: boolean;
@@ -49,6 +51,7 @@ export interface UseCaptureOptions {
 /** Handle text, link, image, paste-anywhere, drag-and-drop, and PWA share_target capture. */
 export function useCapture({
   enabled,
+  paused = false,
   isOnline,
   imageStorageEnabled,
   imagesOwnerOnly = false,
@@ -346,7 +349,7 @@ export function useCapture({
 
   // Paste anywhere on the page
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || paused) return;
     const handlePaste = (ev: ClipboardEvent) => {
       const target = ev.target as HTMLElement | null;
       if (target?.closest("input, textarea")) return;
@@ -363,11 +366,11 @@ export function useCapture({
     };
     window.addEventListener("paste", handlePaste);
     return () => window.removeEventListener("paste", handlePaste);
-  }, [enabled, captureImage, captureText]);
+  }, [enabled, paused, captureImage, captureText]);
 
   // Global drag and drop
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || paused) return;
 
     const hasRelevantData = (dt: DataTransfer | null) =>
       Boolean(
@@ -420,7 +423,7 @@ export function useCapture({
       window.removeEventListener("dragover", onDragOver);
       window.removeEventListener("drop", onDrop);
     };
-  }, [enabled, captureImage, captureText]);
+  }, [enabled, paused, captureImage, captureText]);
 
   // Drain PWA share_target payloads when opened via /?shared=1
   useEffect(() => {

@@ -48,6 +48,10 @@ export function Help({ onClose }: HelpProps) {
         <b>→ pin, ← archive</b>
       </div>
       <div className="tog">
+        <span>Open encrypted Vault</span>
+        <b>Sidebar / Vault button</b>
+      </div>
+      <div className="tog">
         <span>This help</span>
         <b>?</b>
       </div>

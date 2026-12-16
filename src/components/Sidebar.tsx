@@ -1,4 +1,5 @@
 import { FilterChips } from "./FilterChips";
+import { VaultMark } from "./VaultMark";
 import type { FilterType, StashItem } from "../lib/types";
 
 interface SidebarProps {
@@ -7,6 +8,9 @@ interface SidebarProps {
   activeTag: string | null;
   activeSite: string | null;
   isSelecting: boolean;
+  vaultActive: boolean;
+  vaultCount: number;
+  onOpenVault: () => void;
   onNewItem: () => void;
   onToggleSelect: () => void;
   onSelectFilter: (filter: FilterType) => void;
@@ -25,6 +29,9 @@ export function Sidebar({
   activeTag,
   activeSite,
   isSelecting,
+  vaultActive,
+  vaultCount,
+  onOpenVault,
   onNewItem,
   onToggleSelect,
   onSelectFilter,
@@ -65,7 +72,21 @@ export function Sidebar({
         onSelectSite={onSelectSite}
         onOpenTagManager={onOpenTagManager}
         onOpenMobileFilters={onOpenMobileFilters}
+        vaultActive={vaultActive}
+        vaultCount={vaultCount}
+        onOpenVault={onOpenVault}
       />
+
+      <div className="side-vault grp">Private</div>
+      <button
+        type="button"
+        className={`chip side-vault-chip${vaultActive ? " on" : ""}`}
+        onClick={onOpenVault}
+      >
+        <VaultMark className="vault-inline-mark" width={20} height={19} />
+        <span>Vault</span>
+        <span className="n">{vaultCount}</span>
+      </button>
 
       <div className="side-foot">
         <button type="button" className="btn" onClick={onOpenHelp}>

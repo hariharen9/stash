@@ -50,6 +50,8 @@ interface ItemCardProps {
   onQuickNote?: (item: StashItem, text: string) => void;
   onContextMenu: (ev: MouseEvent<HTMLElement>, item: StashItem) => void;
   onFocusCard: (id: string) => void;
+  /** When true, never load remote images (thumbnails/favicons/YouTube thumbs) — used by the vault for privacy. */
+  hideRemoteMedia?: boolean;
 }
 
 function Highlighted({ text, query }: { text: string; query: string }) {
@@ -89,6 +91,7 @@ export function ItemCard({
   onQuickNote,
   onContextMenu,
   onFocusCard,
+  hideRemoteMedia = false,
 }: ItemCardProps) {
   const [thumbFailed, setThumbFailed] = useState(false);
   const [faviconFailed, setFaviconFailed] = useState(false);
@@ -119,9 +122,10 @@ export function ItemCard({
     item.type === "link" && item.url ? detectLinkMeta(item.url) : null;
   const ytId = linkMeta?.ytId ?? null;
   const ytStart = linkMeta?.ytStart ?? null;
-  const effectiveThumb =
-    item.thumbnailUrl ??
-    (ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : undefined);
+  const effectiveThumb = hideRemoteMedia
+    ? undefined
+    : (item.thumbnailUrl ??
+      (ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : undefined));
   const label = (item.title || item.text || site || "Saved item").slice(0, 90);
 
   const handleCardClick = (ev: MouseEvent<HTMLElement>) => {
@@ -358,7 +362,7 @@ export function ItemCard({
                   overflow: "hidden",
                 }}
               >
-                {item.faviconUrl && !faviconFailed ? (
+                {item.faviconUrl && !hideRemoteMedia && !faviconFailed ? (
                   <img
                     src={item.faviconUrl}
                     alt=""
@@ -394,7 +398,7 @@ export function ItemCard({
             </div>
           )}
           <div className="dom dom-row">
-            {item.faviconUrl && !faviconFailed && (
+            {item.faviconUrl && !hideRemoteMedia && !faviconFailed && (
               <img
                 className="fav"
                 src={item.faviconUrl}

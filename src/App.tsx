@@ -23,9 +23,11 @@ import { Sheet } from "./components/Sheet";
 import { Sidebar } from "./components/Sidebar";
 import { Timeline } from "./components/Timeline";
 import { Toast, type ToastState } from "./components/Toast";
+import { VaultView } from "./components/VaultView";
 import { useCapture } from "./hooks/useCapture";
 import { useHotkeys } from "./hooks/useHotkeys";
 import { useItems } from "./hooks/useItems";
+import { useVault } from "./hooks/useVault";
 import {
   queuedSaveToItem,
   useOfflineQueue,
@@ -144,6 +146,8 @@ function AuthenticatedApp() {
   } | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [bulkTagInput, setBulkTagInput] = useState("");
+  const [vaultOpen, setVaultOpen] = useState(false);
+  const [vaultQuery, setVaultQuery] = useState("");
 
   const searchRef = useRef<HTMLInputElement>(null);
   const captureRef = useRef<HTMLInputElement>(null);
@@ -166,6 +170,21 @@ function AuthenticatedApp() {
 
   const { settings, settingsLoaded, updateSettings } =
     useSettings(isAuthenticated);
+  const vault = useVault(isAuthenticated);
+  const { createVaultItem } = vault;
+  const handleVaultCreate = useCallback(
+    async (input: { text: string; type?: "link" | "text"; tags?: string[] }) => {
+      try {
+        await createVaultItem(input);
+        showToast("Saved to vault");
+      } catch (err) {
+        showToast(
+          err instanceof Error ? err.message : "Couldn’t save to vault",
+        );
+      }
+    },
+    [createVaultItem, showToast],
+  );
   const me = useQuery(convexApi.users.me, isAuthenticated ? {} : "skip");
   const isOwner = me?.isOwner ?? false;
   const imagesOwnerOnly = me !== undefined && !isOwner;
@@ -324,6 +343,7 @@ function AuthenticatedApp() {
 
   const { isDragging, captureText, captureLinks, captureImage } = useCapture({
     enabled: isAuthenticated,
+    paused: vaultOpen,
     isOnline,
     imageStorageEnabled: canUploadImages,
     imagesOwnerOnly,
@@ -556,6 +576,13 @@ function AuthenticatedApp() {
         label: "Sort: A to Z",
         run: () => void updateSettings({ sort: "az" }),
       },
+      {
+        label: "Open Vault",
+        run: () => {
+          setVaultOpen(true);
+          setSelectedIds(null);
+        },
+      },
       { label: "Shortcuts", run: () => setActiveSheet({ kind: "help" }) },
       { label: "Focus capture", run: focusCapture },
     ],
@@ -693,6 +720,12 @@ function AuthenticatedApp() {
         onOpenPalette={() => setActiveSheet({ kind: "palette" })}
         onCycleTheme={cycleTheme}
         onOpenSettings={() => setActiveSheet({ kind: "settings" })}
+        vaultActive={vaultOpen}
+        onOpenVault={() => {
+          setVaultOpen(true);
+          setSelectedIds(null);
+          setActiveSheet(null);
+        }}
       />
 
       <main className={settings.defaultView === "grid" ? "grid" : undefined}>
@@ -702,20 +735,30 @@ function AuthenticatedApp() {
           activeTag={tag}
           activeSite={site}
           isSelecting={selectedIds !== null}
+          vaultActive={vaultOpen}
+          vaultCount={vault.items.length}
+          onOpenVault={() => {
+            setVaultOpen(true);
+            setSelectedIds(null);
+            setActiveSheet(null);
+          }}
           onNewItem={focusCapture}
           onToggleSelect={() =>
             setSelectedIds((cur) => (cur ? null : new Set()))
           }
           onSelectFilter={(f) => {
+            setVaultOpen(false);
             setFilter(f);
             setTag(null);
             setSite(null);
           }}
           onSelectTag={(t) => {
+            setVaultOpen(false);
             setSite(null);
             setTag((cur) => (cur === t ? null : t));
           }}
           onSelectSite={(s) => {
+            setVaultOpen(false);
             setTag(null);
             setFilter("all");
             setSite((cur) => (cur === s ? null : s));
@@ -727,6 +770,40 @@ function AuthenticatedApp() {
         />
 
         <div className="content">
+          {vaultOpen ? (
+            <VaultView
+              isConfigured={vault.isConfigured}
+              isUnlocked={vault.isUnlocked}
+              items={vault.items}
+              tags={vault.tags}
+              searchQuery={vaultQuery}
+              isBusy={vault.isBusy}
+              error={vault.error}
+              sort={settings.sort}
+              onCreate={handleVaultCreate}
+              onUnlock={vault.unlock}
+              onSetup={vault.setupVault}
+              onLock={() => {
+                vault.lock();
+                setVaultQuery("");
+              }}
+              onUpdate={vault.updateVaultItem}
+              onPin={vault.setPinned}
+              onTrash={vault.trash}
+              onRestore={vault.restore}
+              onPurge={vault.purge}
+              onClearError={vault.clearError}
+              onToast={showToast}
+              onSearchChange={setVaultQuery}
+              onClearSearch={() => setVaultQuery("")}
+              onClose={() => {
+                vault.lock();
+                setVaultOpen(false);
+                setVaultQuery("");
+              }}
+            />
+          ) : (
+            <>
           {selectedIds ? (
             <BulkBar
               selectedCount={selectedIds.size}
@@ -846,6 +923,8 @@ function AuthenticatedApp() {
               }}
             />
           )}
+            </>
+          )}
         </div>
       </main>
 
@@ -932,6 +1011,8 @@ function AuthenticatedApp() {
             }}
             onSignOut={() => {
               setActiveSheet(null);
+              vault.lock();
+              setVaultOpen(false);
               void signOut();
             }}
             onClose={() => setActiveSheet(null)}

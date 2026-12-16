@@ -78,6 +78,12 @@ Stash lets every user bring their own backend in under 5 minutes without provisi
 - **Smart retrieval:** Instant search (`/`) automatically switches to **All** so nothing is missed, highlights matches across titles, notes, URLs, descriptions, and tags, and groups items into `★ Pinned` + day buckets (or `A to Z`).
 - **Trash & bulk actions:** Multi-select (`☑ Select` or `Shift/Cmd/Ctrl + Click`) with bulk pin, archive, tag, and delete; confirmation modals for delete/empty trash; 30-day automatic trash purge via Convex cron.
 
+### Encrypted Vault
+
+- **Password-protected private vault:** Open the **🔒 Vault** entry in the sidebar (or the header vault button / command palette) to unlock an encrypted space for sensitive links and notes.
+- **Zero-knowledge by design:** The passphrase never leaves the browser. A random data encryption key (DEK) is wrapped with an Argon2id-derived key and stored with the vault record; items are AES-GCM-256 encrypted client-side before sync. Convex only ever stores ciphertext.
+- **Safe defaults:** Vault is local-only (no server metadata fetch), decrypted items never touch the offline cache, auto-locks after 5 minutes of inactivity or when the tab is hidden, and vault trash auto-purges after 30 days.
+
 ### Offline, Images & UX
 
 - **Offline-first:** Real `navigator.onLine` detection plus a clickable header connection dot to toggle offline queue mode manually. Offline saves carry a `⏳ queued` badge and flush automatically when back online.

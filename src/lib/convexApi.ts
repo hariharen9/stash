@@ -261,4 +261,102 @@ export const convexApi = {
       { isOwner: boolean } | null
     >("users:me"),
   },
+  vault: {
+    status: makeFunctionReference<
+      "query",
+      Record<string, never>,
+      { exists: boolean; lastVerifiedAt: number | null } | null
+    >("vault:status"),
+    getUnlockMaterial: makeFunctionReference<
+      "query",
+      Record<string, never>,
+      {
+        kdf: string;
+        kdfSalt: string;
+        kdfParams: string;
+        wrappedDek: string;
+        wrappedDekIv: string;
+        verifierCiphertext: string;
+        verifierIv: string;
+      } | null
+    >("vault:getUnlockMaterial"),
+    setup: makeFunctionReference<
+      "mutation",
+      {
+        kdf: string;
+        kdfSalt: string;
+        kdfParams: string;
+        wrappedDek: string;
+        wrappedDekIv: string;
+        verifierCiphertext: string;
+        verifierIv: string;
+      },
+      { ok: boolean }
+    >("vault:setup"),
+    markVerified: makeFunctionReference<
+      "mutation",
+      Record<string, never>,
+      null
+    >("vault:markVerified"),
+    rotateKey: makeFunctionReference<
+      "mutation",
+      {
+        kdf: string;
+        kdfSalt: string;
+        kdfParams: string;
+        wrappedDek: string;
+        wrappedDekIv: string;
+        verifierCiphertext: string;
+        verifierIv: string;
+      },
+      null
+    >("vault:rotateKey"),
+    list: makeFunctionReference<
+      "query",
+      Record<string, never>,
+      Array<{
+        id: string;
+        ciphertext: string;
+        iv: string;
+        pinned: boolean;
+        trashedAt: number | null;
+        createdAt: number;
+        updatedAt: number;
+      }>
+    >("vault:list"),
+    create: makeFunctionReference<
+      "mutation",
+      { ciphertext: string; iv: string; createdAt?: number },
+      { id: string }
+    >("vault:create"),
+    update: makeFunctionReference<
+      "mutation",
+      { id: string; ciphertext: string; iv: string },
+      null
+    >("vault:update"),
+    setPinned: makeFunctionReference<
+      "mutation",
+      { id: string; pinned: boolean },
+      null
+    >("vault:setPinned"),
+    trash: makeFunctionReference<"mutation", { id: string }, null>(
+      "vault:trash",
+    ),
+    restore: makeFunctionReference<"mutation", { id: string }, null>(
+      "vault:restore",
+    ),
+    purge: makeFunctionReference<"mutation", { id: string }, null>(
+      "vault:purge",
+    ),
+    emptyTrash: makeFunctionReference<
+      "mutation",
+      Record<string, never>,
+      { removed: number }
+    >("vault:emptyTrash"),
+    destroy: makeFunctionReference<
+      "mutation",
+      Record<string, never>,
+      { removed: number }
+    >("vault:destroy"),
+  },
 };

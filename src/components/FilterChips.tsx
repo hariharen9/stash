@@ -1,4 +1,5 @@
 import { collectSites, collectTags, countForFilter } from "../lib/group";
+import { VaultMark } from "./VaultMark";
 import { colorForString } from "../lib/url";
 import {
   FILTER_LIST,
@@ -19,6 +20,9 @@ interface FilterChipsProps {
   onSelectSite: (site: string) => void;
   onOpenTagManager: () => void;
   onOpenMobileFilters?: () => void;
+  vaultActive?: boolean;
+  vaultCount?: number;
+  onOpenVault?: () => void;
 }
 
 const MOBILE_PRIMARY_FILTERS: ReadonlyArray<FilterType> = [
@@ -42,6 +46,9 @@ export function FilterChips({
   onSelectSite,
   onOpenTagManager,
   onOpenMobileFilters,
+  vaultActive,
+  vaultCount,
+  onOpenVault,
 }: FilterChipsProps) {
   const tags = collectTags(items);
   const sites = collectSites(items).slice(0, 10);
@@ -64,6 +71,17 @@ export function FilterChips({
       >
         ☑ Select
       </button>
+      {onOpenVault && (
+        <button
+          type="button"
+          className={`chip mob-only vault-mob-chip${vaultActive ? " on" : ""}`}
+          onClick={onOpenVault}
+        >
+          <VaultMark className="vault-inline-mark" width={16} height={15} />
+          <span>Vault</span>
+          {vaultCount !== undefined && <span className="n">{vaultCount}</span>}
+        </button>
+      )}
       <div className="grp">Library</div>
       {FILTER_LIST.map(([filter, label]) => {
         const isMobilePrimary = MOBILE_PRIMARY_FILTERS.includes(filter);
@@ -113,13 +131,11 @@ export function FilterChips({
       )}
       {tags.length > 0 && (
         <>
-          <div className="grp row" style={{ paddingRight: "4px" }}>
+          <div className="grp tag-grp">
             <span>Tags</span>
-            <span className="sp" />
             <button
               type="button"
-              className="tag"
-              style={{ fontSize: "10px", padding: "2px 6px" }}
+              className="tag tag-manage"
               onClick={onOpenTagManager}
             >
               Manage

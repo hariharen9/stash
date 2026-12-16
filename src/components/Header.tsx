@@ -1,5 +1,6 @@
 import { useEffect, useRef, type RefObject } from "react";
 import { Command, Contrast, Settings } from "lucide-react";
+import { VaultMark } from "./VaultMark";
 import { ConnectionDot } from "./ConnectionDot";
 import { SearchBar } from "./SearchBar";
 
@@ -13,6 +14,8 @@ interface HeaderProps {
   onOpenPalette: () => void;
   onCycleTheme: () => void;
   onOpenSettings: () => void;
+  onOpenVault: () => void;
+  vaultActive: boolean;
 }
 
 /** Sticky neobrutalist header with logo, status dot, action buttons, and search. */
@@ -26,6 +29,8 @@ export function Header({
   onOpenPalette,
   onCycleTheme,
   onOpenSettings,
+  onOpenVault,
+  vaultActive,
 }: HeaderProps) {
   const headerRef = useRef<HTMLElement>(null);
 
@@ -57,6 +62,15 @@ export function Header({
               queuedCount={queuedCount}
               onToggle={onToggleOffline}
             />
+            <button
+              type="button"
+              className={`btn icon-btn${vaultActive ? " pri" : ""}`}
+              aria-label="Vault"
+              title="Vault"
+              onClick={onOpenVault}
+            >
+              <VaultMark width={20} height={19} />
+            </button>
             <button
               type="button"
               className="btn icon-btn mob-hide"

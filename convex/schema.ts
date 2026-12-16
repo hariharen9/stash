@@ -81,4 +81,32 @@ export default defineSchema({
   })
     .index("by_owner", ["ownerId"])
     .index("by_slug", ["slug"]),
+
+  vaults: defineTable({
+    ownerId: v.id("users"),
+    kdf: v.string(),
+    kdfSalt: v.string(),
+    kdfParams: v.string(),
+    wrappedDek: v.string(),
+    wrappedDekIv: v.string(),
+    verifierCiphertext: v.string(),
+    verifierIv: v.string(),
+    lastVerifiedAt: v.optional(v.number()),
+    createDayStart: v.optional(v.number()),
+    createDayCount: v.optional(v.number()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  }).index("by_owner", ["ownerId"]),
+
+  vaultItems: defineTable({
+    ownerId: v.id("users"),
+    ciphertext: v.string(),
+    iv: v.string(),
+    pinned: v.boolean(),
+    trashedAt: v.optional(v.number()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_owner_created", ["ownerId", "createdAt"])
+    .index("by_trashed", ["trashedAt"]),
 });

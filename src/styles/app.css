@@ -161,6 +161,28 @@ body.sc header {
   display: none;
 }
 
+.side-vault,
+.side-vault-chip {
+  display: none;
+}
+
+.vault-inline-mark {
+  flex: none;
+  display: block;
+}
+
+.vault-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mob-only.vault-mob-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .taglist {
   display: contents;
 }
@@ -1271,6 +1293,17 @@ pre {
     color: var(--mut);
     margin: 12px 2px 2px;
   }
+  .side .tag-grp {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .side .tag-manage {
+    font-size: 10px;
+    padding: 2px 6px;
+    background: var(--card);
+  }
   .side .chip {
     width: 100%;
     display: flex;
@@ -1297,6 +1330,30 @@ pre {
     width: auto;
     font-size: 12px;
     padding: 2px 8px;
+  }
+  .side .side-vault {
+    display: block;
+    flex: none;
+  }
+  .side .side-vault-chip {
+    display: flex;
+    flex: none;
+    width: 100%;
+    align-items: center;
+    gap: 8px;
+    border-width: 2px;
+    border-radius: 8px;
+    padding: 6px 10px;
+    box-shadow: none;
+    text-align: left;
+  }
+  .side .side-vault-chip.on {
+    background: var(--ac);
+    color: var(--on);
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+  .side .side-vault-chip .n {
+    margin-left: auto;
   }
   .cap {
     position: static;
@@ -2022,5 +2079,141 @@ pre {
   .cmp-actions .btn {
     box-shadow: none;
     padding: 5px 9px;
+  }
+}
+
+/* ===== Vault ===== */
+.vault-gate {
+  display: flex;
+  justify-content: center;
+  padding: 40px 0;
+}
+
+.vault-gate-card {
+  width: min(100%, 420px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.vault-emblem {
+  width: 128px;
+  height: 122px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 6px;
+}
+
+.vault-emblem svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.vault-gate-card h2 {
+  margin: 0;
+  font-size: 24px;
+  text-align: center;
+}
+
+.vault-form {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vault-form .fld {
+  margin: 0;
+  width: 100%;
+}
+
+.vault-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.vault-err {
+  color: #c92a2a;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.vault-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--mut);
+  text-align: center;
+}
+
+.vault-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.vault-capture {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.vault-capture .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vault-card.pin {
+  border-color: var(--ac);
+}
+
+.vault-edit-form {
+  display: block;
+}
+
+.mob-hide.vault-mob-chip {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .vault-mob-chip {
+    display: none !important;
+  }
+}
+
+.vault-gate {
+  position: relative;
+}
+
+.vault-gate-back {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (max-width: 560px) {
+  .vault-gate {
+    flex-direction: column;
+    align-items: center;
+    padding-top: 56px;
+  }
+  .vault-gate-card {
+    width: 100%;
+  }
+  .vault-bar .btn span:not(.badge) {
+    display: none;
   }
 }
