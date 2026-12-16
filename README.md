@@ -31,7 +31,7 @@
 
 Most people dump links, half-baked ideas, and screenshots into a self-DM on WhatsApp or Slack—and never find them again. **Stash** gives you a single, tactile, self-hosted inbox that captures in under a second, enriches links automatically on the server, works offline, and lets you find anything instantaneously.
 
-- **Single-user & self-hosted by design:** The first account created becomes the owner; new sign-ups lock automatically unless `ALLOW_SIGNUP=true` is set.
+- **Owner-first & optional multi-user:** The first account created becomes the owner; by default up to `MAX_USERS=30` accounts can sign up (with image uploads restricted to the owner so free Convex storage stays safe), or set `ALLOW_SIGNUP=false` for strict single-user mode.
 - **Zero-API-key link enrichment:** Server-side Convex actions fetch Open Graph, Twitter, oEmbed, and public API metadata with a 5-second timeout.
 - **Never loses a save:** Optimistic UI + IndexedDB (`idb`) offline queue + automatic sync on reconnect.
 
@@ -58,12 +58,18 @@ Stash lets every user bring their own backend in under 5 minutes without provisi
 - **Drag & drop:** Drop text or image files anywhere onto the window.
 - **Inline `#tags`:** Type `#dev #reading` anywhere in a capture (e.g. `https://react.dev/learn#hooks #dev #react`)—Stash extracts standalone tags without breaking URL `#fragments`.
 - **Expandable todo & note composer:** Single-line `Enter` saves instantly; `Shift + Enter` expands into a multi-line composer with `+ ☐ Todo` (`- [ ] `) and quick `+#tag` chips.
+- **Multi-link paste splitting:** Pasting multiple URLs at once offers a 1-click prompt to split them into separate enriched link cards (or keep them as a single note).
+- **Auto-tagging & domain rules:** Automatically tags saved links by type (`youtube` → `#video`, `github` → `#repo`, `.pdf` → `#pdf`, etc.) plus custom domain rules (`arxiv.org` → `#research`) configured in Settings.
 - **Duplicate link protection:** Saving an existing URL bumps it back to the top and offers an `Open` toast action instead of creating duplicates.
 - **Android Share Target:** Installed PWAs receive links, text, and images directly from Android's system share sheet (`POST /share` handled by the service worker).
 
 ### Organization, Notes & Todos
 
 - **Interactive card checklists:** `- [ ]` and `- [x]` lines render as real clickable checkboxes directly inside timeline cards and the detail modal, complete with a live `X/Y done` progress pill.
+- **Snooze / "Remind me":** Snooze any item until Tomorrow, This Weekend, or Next Monday—it hides from **All** (and lives in **Snoozed**) until due, then resurfaces at the top.
+- **Smart Views:** One-click sidebar filters for **Untagged**, **Videos to Watch**, **PDFs**, and **Snoozed**.
+- **Tag Manager & Public Shareable Collections:** Rename, merge (`#js` + `#javascript`), or delete tags across all items from the sidebar, and publish any tag as a read-only public neobrutalist page (`/s/<slug>`) to share with friends.
+- **Universal Import & Export:** Drop or paste **Browser Bookmarks HTML** (Chrome, Firefox, Safari, Edge), **Raindrop.io CSV**, **Pocket CSV/HTML**, **Stash JSON**, or **Markdown/Text links** with duplicate detection and batch progress—and export your library as **JSON**, **Bookmarks HTML**, **CSV**, or **Markdown** (download or copy).
 - **Rich multi-line notes & colored tags:** Multi-line notes get a framed paper card with a bold lead line and styled bullets; `#tag` pills get deterministic pastel neobrutalist colors across cards and the sidebar.
 - **Smart retrieval:** Instant search (`/`) automatically switches to **All** so nothing is missed, highlights matches across titles, notes, URLs, descriptions, and tags, and groups items into `★ Pinned` + day buckets (or `A to Z`).
 - **Trash & bulk actions:** Multi-select (`☑ Select` or `Shift/Cmd/Ctrl + Click`) with bulk pin, archive, tag, and delete; confirmation modals for delete/empty trash; 30-day automatic trash purge via Convex cron.
@@ -191,12 +197,13 @@ Deploy `dist/` to **Vercel**, **Netlify**, or **Cloudflare Pages**:
 
 ```text
 convex/
-  schema.ts          # users, items (with searchIndex), settings tables
-  auth.ts / users.ts # @convex-dev/auth username/password + single-owner gate
-  items.ts           # CRUD, full-text search, duplicate bump, bulk ops, trash purge
+  schema.ts          # users (with owner/member role), items, settings, collections tables
+  auth.ts / users.ts # @convex-dev/auth username/password + MAX_USERS / owner-role gate
+  items.ts           # CRUD, full-text search, snooze, tag rename/merge/delete, bulk ops, trash purge
+  collections.ts     # Public shareable tag collections (/s/<slug>)
   metadata.ts        # Server-side action: specialized APIs + OG/HTML parser (5s timeout)
-  files.ts           # Convex file storage upload URL generator
-  settings.ts        # Per-user theme, accent, density, sort, image & onboarding flags
+  files.ts           # Owner-only Convex file storage upload URL generator
+  settings.ts        # Per-user theme, accent, density, sort, auto-tagging & domain rules
   crons.ts           # Daily cron purging items trashed > 30 days ago
   seed.ts            # Opt-in sample data loader/unloader (demo & clearDemo)
 
@@ -206,14 +213,16 @@ src/
     dataLayer.ts     # Single client-side read/write seam (for future Vault encryption)
     offlineQueue.ts  # IndexedDB (idb) offline queue, recent cache & share payloads
     linkKinds.ts     # Specialized URL classifier (14 link types)
+    autoTag.ts       # Kind-based & user-defined domain auto-tagging rules
+    importExport.ts  # Auto-detecting HTML/CSV/JSON/MD importer & 4-format exporter
     youtube.ts       # YouTube ID & ?t= timestamp parser
     images.ts        # 10 MB validation, max 1600 px resize & WebP encoding
-    group.ts         # Pinned-first sorting & day/A-Z grouping
+    group.ts         # Pinned/snooze sorting, smart view predicates & day/A-Z grouping
     search.ts        # Client-side filtering & safe <mark> highlight splitting
-    url.ts           # URL detection, normalization & inline #tag extraction
+    url.ts           # URL detection, multi-URL splitting, normalization & inline #tag extraction
   hooks/             # useItems, useCapture, useOfflineQueue, useSettings, useSwipe, useHotkeys
-  components/        # Header, Sidebar, CaptureBar, BulkBar, Timeline, ItemCard, ResurfaceCard, etc.
-  sheets/            # DetailSheet, EditSheet, SettingsSheet, CommandPalette, Onboarding, Help
+  components/        # Header, Sidebar, CaptureBar, BulkBar, Timeline, ItemCard, ResurfaceCard, PublicCollectionView
+  sheets/            # DetailSheet, EditSheet, SettingsSheet, TagManagerSheet, ImportExportSheet, CommandPalette, Onboarding, Help
 ```
 
 > **Future-ready Vault seam:** All item content reads and writes route through [src/lib/dataLayer.ts](src/lib/dataLayer.ts), making it straightforward to layer client-side AES-GCM encryption later without touching UI components.

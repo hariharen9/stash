@@ -7,8 +7,25 @@ export type FilterType =
   | "text"
   | "image"
   | "pinned"
+  | "snoozed"
+  | "untagged"
+  | "videos"
+  | "pdfs"
   | "archived"
   | "trash";
+
+export interface DomainTagRule {
+  domain: string;
+  tag: string;
+}
+
+export interface PublicCollection {
+  _id: string;
+  slug: string;
+  tag: string;
+  title: string;
+  createdAt: number;
+}
 
 export type SortType = "new" | "old" | "az";
 export type ThemeType = "auto" | "light" | "dark";
@@ -33,6 +50,7 @@ export interface StashItem {
   archived: boolean;
   read: boolean;
   trashedAt?: number;
+  snoozedUntil?: number;
   createdAt: number;
   updatedAt: number;
   /** True while link metadata action is still running */
@@ -51,6 +69,8 @@ export interface StashSettings {
   accent: number;
   onboardingSeen: boolean;
   installDismissed: boolean;
+  autoTagEnabled: boolean;
+  domainTagRules: DomainTagRule[];
 }
 
 export const ACCENT_PALETTE = [
@@ -69,6 +89,8 @@ export const DEFAULT_SETTINGS: StashSettings = {
   accent: 0,
   onboardingSeen: false,
   installDismissed: false,
+  autoTagEnabled: true,
+  domainTagRules: [],
 };
 
 export const FILTER_LIST: ReadonlyArray<[FilterType, string]> = [
@@ -78,6 +100,13 @@ export const FILTER_LIST: ReadonlyArray<[FilterType, string]> = [
   ["text", "Notes"],
   ["image", "Images"],
   ["pinned", "★ Pinned"],
+  ["snoozed", "Snoozed"],
   ["archived", "Archived"],
   ["trash", "Trash"],
+];
+
+export const SMART_FILTER_LIST: ReadonlyArray<[FilterType, string]> = [
+  ["untagged", "Untagged"],
+  ["videos", "Videos to Watch"],
+  ["pdfs", "PDFs"],
 ];

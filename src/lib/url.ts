@@ -62,3 +62,20 @@ export function extractInlineTags(input: string): {
 
   return { cleanText: cleaned, tags: [...found] };
 }
+
+/**
+ * Extract multiple URLs when the input consists purely of 2+ URLs (separated by
+ * whitespace/newlines) plus optional inline #tags. Returns null otherwise.
+ */
+export function extractMultipleUrls(input: string): {
+  urls: string[];
+  inlineTags: string[];
+} | null {
+  const { cleanText, tags: inlineTags } = extractInlineTags(input || "");
+  if (!cleanText) return null;
+  const tokens = cleanText.split(/\s+/).filter(Boolean);
+  if (tokens.length < 2) return null;
+  if (!tokens.every((tok) => isUrl(tok))) return null;
+  const urls = [...new Set(tokens.map((tok) => normalizeUrl(tok)))];
+  return urls.length >= 2 ? { urls, inlineTags } : null;
+}

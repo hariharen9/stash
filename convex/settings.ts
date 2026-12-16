@@ -10,6 +10,8 @@ const DEFAULTS = {
   accent: 0,
   onboardingSeen: false,
   installDismissed: false,
+  autoTagEnabled: true,
+  domainTagRules: [] as Array<{ domain: string; tag: string }>,
 };
 
 /** Get the signed-in user's settings, falling back to defaults. */
@@ -31,6 +33,8 @@ export const get = query({
       accent: row.accent,
       onboardingSeen: row.onboardingSeen,
       installDismissed: row.installDismissed,
+      autoTagEnabled: row.autoTagEnabled ?? DEFAULTS.autoTagEnabled,
+      domainTagRules: row.domainTagRules ?? DEFAULTS.domainTagRules,
     };
   },
 });
@@ -47,6 +51,10 @@ export const update = mutation({
     accent: v.optional(v.number()),
     onboardingSeen: v.optional(v.boolean()),
     installDismissed: v.optional(v.boolean()),
+    autoTagEnabled: v.optional(v.boolean()),
+    domainTagRules: v.optional(
+      v.array(v.object({ domain: v.string(), tag: v.string() })),
+    ),
   },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);

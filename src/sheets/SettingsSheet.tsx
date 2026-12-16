@@ -1,14 +1,18 @@
+import { useState } from "react";
 import {
   Check,
   Command,
-  Copy,
   Database,
+  Download,
   LogOut,
   Monitor,
   Moon,
+  Plus,
   Sparkles,
   Sun,
   Trash2,
+  Upload,
+  X,
 } from "lucide-react";
 import { ACCENT_PALETTE, type StashSettings } from "../lib/types";
 
@@ -18,7 +22,7 @@ interface SettingsSheetProps {
   hasSampleItems: boolean;
   onUpdate: (patch: Partial<StashSettings>) => void;
   onOpenPalette: () => void;
-  onCopyExport: () => void;
+  onOpenImportExport: (tab: "import" | "export") => void;
   onLoadSamples: () => void;
   onUnloadSamples: () => void;
   onSignOut: () => void;
@@ -32,12 +36,28 @@ export function SettingsSheet({
   hasSampleItems,
   onUpdate,
   onOpenPalette,
-  onCopyExport,
+  onOpenImportExport,
   onLoadSamples,
   onUnloadSamples,
   onSignOut,
   onClose,
 }: SettingsSheetProps) {
+  const [ruleDomain, setRuleDomain] = useState("");
+  const [ruleTag, setRuleTag] = useState("");
+
+  const addDomainRule = () => {
+    const cleanDomain = ruleDomain.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0];
+    const cleanTag = ruleTag.trim().toLowerCase().replace(/^#/, "");
+    if (!cleanDomain || !cleanTag) return;
+    const next = [
+      ...settings.domainTagRules.filter((r) => r.domain !== cleanDomain),
+      { domain: cleanDomain, tag: cleanTag },
+    ];
+    onUpdate({ domainTagRules: next });
+    setRuleDomain("");
+    setRuleTag("");
+  };
+
   return (
     <div className="set-wrap">
       <div className="set-head">
@@ -184,6 +204,109 @@ export function SettingsSheet({
             </button>
           </div>
         </div>
+
+        <div className="set-row">
+          <div>
+            <div className="set-lbl">Auto-tagging</div>
+            <div className="set-sub">
+              Auto-tag YouTube, GitHub, PDF & custom domains
+            </div>
+          </div>
+          <div className="set-seg">
+            <button
+              type="button"
+              className={`btn set-seg-btn${settings.autoTagEnabled ? " pri" : ""}`}
+              onClick={() => onUpdate({ autoTagEnabled: true })}
+            >
+              On
+            </button>
+            <button
+              type="button"
+              className={`btn set-seg-btn${!settings.autoTagEnabled ? " pri" : ""}`}
+              onClick={() => onUpdate({ autoTagEnabled: false })}
+            >
+              Off
+            </button>
+          </div>
+        </div>
+
+        {settings.autoTagEnabled && (
+          <div style={{ marginTop: "10px", display: "grid", gap: "8px" }}>
+            <div className="row" style={{ gap: "6px" }}>
+              <input
+                className="fld"
+                style={{ margin: 0, flex: 1 }}
+                placeholder="arxiv.org"
+                aria-label="Rule domain"
+                value={ruleDomain}
+                onChange={(ev) => setRuleDomain(ev.target.value)}
+              />
+              <input
+                className="fld"
+                style={{ margin: 0, width: "120px" }}
+                placeholder="#research"
+                aria-label="Rule tag"
+                value={ruleTag}
+                onChange={(ev) => setRuleTag(ev.target.value)}
+                onKeyDown={(ev) => {
+                  if (ev.key === "Enter") {
+                    ev.preventDefault();
+                    addDomainRule();
+                  }
+                }}
+              />
+              <button
+                type="button"
+                className="btn pri icon-btn"
+                onClick={addDomainRule}
+              >
+                <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
+                <span>Add</span>
+              </button>
+            </div>
+            {settings.domainTagRules.length > 0 && (
+              <div className="row" style={{ flexWrap: "wrap", gap: "6px" }}>
+                {settings.domainTagRules.map((r) => (
+                  <span
+                    key={r.domain}
+                    className="tag"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "5px",
+                      background: "var(--card)",
+                    }}
+                  >
+                    <span>
+                      {r.domain} → #{r.tag}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={`Remove ${r.domain} rule`}
+                      style={{
+                        background: "none",
+                        border: 0,
+                        padding: 0,
+                        cursor: "pointer",
+                        color: "inherit",
+                        display: "inline-flex",
+                      }}
+                      onClick={() =>
+                        onUpdate({
+                          domainTagRules: settings.domainTagRules.filter(
+                            (x) => x.domain !== r.domain,
+                          ),
+                        })
+                      }
+                    >
+                      <X size={12} strokeWidth={2.8} aria-hidden="true" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </section>
 
       <section className="set-card">
@@ -192,10 +315,25 @@ export function SettingsSheet({
           <button
             type="button"
             className="btn icon-btn"
-            onClick={onCopyExport}
+            onClick={() => {
+              onClose();
+              onOpenImportExport("import");
+            }}
           >
-            <Copy size={15} strokeWidth={2.5} aria-hidden="true" />
-            <span>Copy JSON export</span>
+            <Upload size={15} strokeWidth={2.5} aria-hidden="true" />
+            <span>Import bookmarks</span>
+          </button>
+
+          <button
+            type="button"
+            className="btn icon-btn"
+            onClick={() => {
+              onClose();
+              onOpenImportExport("export");
+            }}
+          >
+            <Download size={15} strokeWidth={2.5} aria-hidden="true" />
+            <span>Export library</span>
           </button>
 
           {hasSampleItems ? (

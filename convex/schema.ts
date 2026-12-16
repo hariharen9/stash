@@ -27,6 +27,7 @@ export default defineSchema({
     archived: v.boolean(),
     read: v.boolean(),
     trashedAt: v.optional(v.number()),
+    snoozedUntil: v.optional(v.number()),
     loading: v.optional(v.boolean()),
     isSeed: v.optional(v.boolean()),
     searchText: v.string(),
@@ -52,5 +53,19 @@ export default defineSchema({
     accent: v.number(),
     onboardingSeen: v.boolean(),
     installDismissed: v.boolean(),
+    autoTagEnabled: v.optional(v.boolean()),
+    domainTagRules: v.optional(
+      v.array(v.object({ domain: v.string(), tag: v.string() })),
+    ),
   }).index("by_owner", ["ownerId"]),
+
+  collections: defineTable({
+    ownerId: v.id("users"),
+    slug: v.string(),
+    tag: v.string(),
+    title: v.string(),
+    createdAt: v.number(),
+  })
+    .index("by_owner", ["ownerId"])
+    .index("by_slug", ["slug"]),
 });

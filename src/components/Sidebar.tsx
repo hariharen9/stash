@@ -10,6 +10,7 @@ interface SidebarProps {
   onToggleSelect: () => void;
   onSelectFilter: (filter: FilterType) => void;
   onSelectTag: (tag: string) => void;
+  onOpenTagManager: () => void;
   onOpenHelp: () => void;
   onOpenSettings: () => void;
 }
@@ -24,6 +25,7 @@ export function Sidebar({
   onToggleSelect,
   onSelectFilter,
   onSelectTag,
+  onOpenTagManager,
   onOpenHelp,
   onOpenSettings,
 }: SidebarProps) {
@@ -53,6 +55,7 @@ export function Sidebar({
         onToggleSelect={onToggleSelect}
         onSelectFilter={onSelectFilter}
         onSelectTag={onSelectTag}
+        onOpenTagManager={onOpenTagManager}
       />
 
       <div className="side-foot">

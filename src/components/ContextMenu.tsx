@@ -52,6 +52,13 @@ export function ContextMenu({
           : []),
         ["read", !item.read ? "✓" : "○", !item.read ? "Mark read" : "Mark unread"],
         ["pin", item.pinned ? "★" : "☆", item.pinned ? "Unpin" : "Pin", "P"],
+        [
+          "snooze",
+          "⏰",
+          item.snoozedUntil && item.snoozedUntil > Date.now()
+            ? "Change / Unsnooze"
+            : "Snooze",
+        ],
         ["arch", "▣", item.archived ? "Restore" : "Archive", "A"],
         ["edit", "✎", "Edit", "E"],
         ["del", "✕", "Delete", "⌫"],

@@ -4,6 +4,7 @@ import {
   ArchiveRestore,
   Check,
   Circle,
+  Clock,
   Copy,
   ExternalLink,
   Pencil,
@@ -24,6 +25,7 @@ export type CardAction =
   | "open"
   | "read"
   | "pin"
+  | "snooze"
   | "arch"
   | "edit"
   | "del"
@@ -227,6 +229,11 @@ export function ItemCard({
         {item.pending && (
           <span className="badge" style={{ background: "#ffa94d" }}>
             ⏳ queued
+          </span>
+        )}
+        {item.snoozedUntil !== undefined && item.snoozedUntil > Date.now() && (
+          <span className="badge" style={{ background: "#d0bfff" }}>
+            ⏰ {new Date(item.snoozedUntil).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
           </span>
         )}
         <span className="sp" />
@@ -521,6 +528,16 @@ export function ItemCard({
                   fill={item.pinned ? "currentColor" : "none"}
                   aria-hidden="true"
                 />
+              </button>
+              <button
+                type="button"
+                className="btn"
+                data-a="snooze"
+                data-tip="Snooze / Remind me"
+                aria-label="Snooze"
+                onClick={() => onAction("snooze", item)}
+              >
+                <Clock size={15} strokeWidth={2.5} aria-hidden="true" />
               </button>
               <button
                 type="button"

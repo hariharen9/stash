@@ -18,6 +18,7 @@ import { DropOverlay } from "./components/DropOverlay";
 import { Header } from "./components/Header";
 import { InstallBanner } from "./components/InstallBanner";
 import type { CardAction } from "./components/ItemCard";
+import { PublicCollectionView } from "./components/PublicCollectionView";
 import { Sheet } from "./components/Sheet";
 import { Sidebar } from "./components/Sidebar";
 import { Timeline } from "./components/Timeline";
@@ -43,8 +44,10 @@ import { CommandPalette, type PaletteCommand } from "./sheets/CommandPalette";
 import { DetailSheet } from "./sheets/DetailSheet";
 import { EditSheet } from "./sheets/EditSheet";
 import { Help } from "./sheets/Help";
+import { ImportExportSheet } from "./sheets/ImportExportSheet";
 import { Onboarding } from "./sheets/Onboarding";
 import { SettingsSheet } from "./sheets/SettingsSheet";
+import { TagManagerSheet } from "./sheets/TagManagerSheet";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -55,6 +58,10 @@ type ActiveSheet =
   | { kind: "edit"; itemId: string }
   | { kind: "lightbox"; itemId: string }
   | { kind: "settings" }
+  | { kind: "importExport"; tab: "import" | "export" }
+  | { kind: "tagManager" }
+  | { kind: "snooze"; itemId: string }
+  | { kind: "multiLinks"; urls: string[]; inlineTags: string[]; raw: string }
   | { kind: "palette" }
   | { kind: "help" }
   | { kind: "onboarding" }
@@ -69,7 +76,42 @@ type ActiveSheet =
     }
   | null;
 
+function getSnoozePresets(now = Date.now()) {
+  const atNineAm = (d: Date) => {
+    d.setHours(9, 0, 0, 0);
+    return d.getTime();
+  };
+  const tomorrow = new Date(now);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+
+  const weekend = new Date(now);
+  const daysToSat = (6 - weekend.getDay() + 7) % 7 || 7;
+  weekend.setDate(weekend.getDate() + daysToSat);
+
+  const nextMon = new Date(now);
+  const daysToMon = (1 - nextMon.getDay() + 7) % 7 || 7;
+  nextMon.setDate(nextMon.getDate() + daysToMon);
+
+  return [
+    { label: "Tomorrow (9:00 AM)", ts: atNineAm(tomorrow) },
+    { label: "This Weekend (Sat 9:00 AM)", ts: atNineAm(weekend) },
+    { label: "Next Monday (9:00 AM)", ts: atNineAm(nextMon) },
+  ];
+}
+
 export function App() {
+  const publicMatch =
+    typeof window !== "undefined"
+      ? window.location.pathname.match(/^\/s\/([a-z0-9]+)$/i)
+      : null;
+  if (publicMatch) {
+    return <PublicCollectionView slug={publicMatch[1]} />;
+  }
+
+  return <AuthenticatedApp />;
+}
+
+function AuthenticatedApp() {
   const { isLoading: authLoading, isAuthenticated } = useConvexAuth();
   const { signOut } = useAuthActions();
 
@@ -119,6 +161,14 @@ export function App() {
   const rawGenerateUploadUrl = useMutation(convexApi.files.generateUploadUrl);
   const seedDemoAction = useAction(convexApi.seed.demo);
   const clearDemoMutation = useMutation(convexApi.seed.clearDemo);
+  const myCollections = useQuery(
+    convexApi.collections.listMine,
+    isAuthenticated ? {} : "skip",
+  );
+  const publishCollectionMutation = useMutation(convexApi.collections.publish);
+  const unpublishCollectionMutation = useMutation(
+    convexApi.collections.unpublish,
+  );
 
   const handleLoadSamples = useCallback(async () => {
     try {
@@ -195,6 +245,10 @@ export function App() {
     purgeItem,
     emptyTrash,
     bulkUpdate,
+    bulkImport,
+    setSnooze,
+    renameTag,
+    deleteTag,
     uploadImageBlob,
   } = useItems(isAuthenticated, queuedItems);
 
@@ -251,17 +305,22 @@ export function App() {
     window.setTimeout(() => setAnimatedIds(new Set()), 550);
   }, []);
 
-  const { isDragging, captureText, captureImage } = useCapture({
+  const { isDragging, captureText, captureLinks, captureImage } = useCapture({
     enabled: isAuthenticated,
     isOnline,
     imageStorageEnabled: canUploadImages,
     imagesOwnerOnly,
+    autoTagEnabled: settings.autoTagEnabled,
+    domainTagRules: settings.domainTagRules,
     items,
     createItem,
     uploadImageBlob,
     enqueueOffline: enqueue,
     onToast: showToast,
     onItemSaved: markAnimated,
+    onPromptMultiLinks: (urls, inlineTags, raw) => {
+      setActiveSheet({ kind: "multiLinks", urls, inlineTags, raw });
+    },
   });
 
   const visibleItems = useMemo(
@@ -316,6 +375,8 @@ export function App() {
       } else if (action === "pin") {
         markAnimated(item.id);
         void setPinned(item.id, !item.pinned);
+      } else if (action === "snooze") {
+        setActiveSheet({ kind: "snooze", itemId: item.id });
       } else if (action === "arch") {
         const nextArchived = !item.archived;
         void setArchived(item.id, nextArchived);
@@ -449,6 +510,15 @@ export function App() {
         run: () => setTag(t),
       })),
       { label: "Settings", run: () => setActiveSheet({ kind: "settings" }) },
+      {
+        label: "Import bookmarks",
+        run: () => setActiveSheet({ kind: "importExport", tab: "import" }),
+      },
+      {
+        label: "Export library",
+        run: () => setActiveSheet({ kind: "importExport", tab: "export" }),
+      },
+      { label: "Manage tags", run: () => setActiveSheet({ kind: "tagManager" }) },
       { label: "Switch theme", run: cycleTheme },
       {
         label: "Select items",
@@ -521,20 +591,6 @@ export function App() {
     );
     const nextText = lines.join("\n");
     void updateItem(item.id, { text: nextText });
-  };
-
-  const handleCopyExport = async () => {
-    try {
-      const payload = items.map((item) => {
-        const copy = { ...item };
-        delete copy.imageUrl;
-        return copy;
-      });
-      await navigator.clipboard.writeText(JSON.stringify(payload, null, 1));
-      showToast("Export copied ⧉");
-    } catch {
-      showToast("Copy blocked in this browser");
-    }
   };
 
   if (authLoading) {
@@ -633,6 +689,7 @@ export function App() {
             setTag(null);
           }}
           onSelectTag={(t) => setTag((cur) => (cur === t ? null : t))}
+          onOpenTagManager={() => setActiveSheet({ kind: "tagManager" })}
           onOpenHelp={() => setActiveSheet({ kind: "help" })}
           onOpenSettings={() => setActiveSheet({ kind: "settings" })}
         />
@@ -800,7 +857,9 @@ export function App() {
             hasSampleItems={items.some((i) => i.isSeed)}
             onUpdate={(patch) => void updateSettings(patch)}
             onOpenPalette={() => setActiveSheet({ kind: "palette" })}
-            onCopyExport={() => void handleCopyExport()}
+            onOpenImportExport={(tab) =>
+              setActiveSheet({ kind: "importExport", tab })
+            }
             onLoadSamples={() => {
               setActiveSheet(null);
               void handleLoadSamples();
@@ -815,6 +874,135 @@ export function App() {
             }}
             onClose={() => setActiveSheet(null)}
           />
+        )}
+
+        {activeSheet?.kind === "importExport" && (
+          <ImportExportSheet
+            initialTab={activeSheet.tab}
+            items={items}
+            onImportBatch={bulkImport}
+            onToast={showToast}
+            onClose={() => setActiveSheet(null)}
+          />
+        )}
+
+        {activeSheet?.kind === "tagManager" && (
+          <TagManagerSheet
+            items={items}
+            collections={myCollections ?? []}
+            onRenameTag={async (fromTag, toTag) => {
+              const res = await renameTag(fromTag, toTag);
+              if (tag === fromTag) setTag(toTag);
+              showToast(`Updated ${res.updated} item${res.updated === 1 ? "" : "s"} ✓`);
+            }}
+            onDeleteTag={async (targetTag) => {
+              const res = await deleteTag(targetTag);
+              if (tag === targetTag) setTag(null);
+              showToast(`Removed #${targetTag} from ${res.updated} item${res.updated === 1 ? "" : "s"}`);
+            }}
+            onPublishCollection={async (targetTag) => {
+              const res = await publishCollectionMutation({ tag: targetTag });
+              return res.slug;
+            }}
+            onUnpublishCollection={async (id) => {
+              await unpublishCollectionMutation({ id });
+              showToast("Collection unpublished");
+            }}
+            onCopyShareUrl={async (slug) => {
+              const url = `${window.location.origin}/s/${slug}`;
+              try {
+                await navigator.clipboard.writeText(url);
+                showToast("Public link copied ⧉");
+              } catch {
+                showToast(`Share URL: /s/${slug}`);
+              }
+            }}
+            onClose={() => setActiveSheet(null)}
+          />
+        )}
+
+        {activeSheet?.kind === "snooze" && sheetItem && (
+          <div>
+            <h2>Snooze / Remind me</h2>
+            <p className="mut" style={{ margin: "0 0 12px" }}>
+              Hides from All until the reminder time, then resurfaces at the top.
+            </p>
+            <div style={{ display: "grid", gap: "8px", marginBottom: "14px" }}>
+              {getSnoozePresets().map((preset) => (
+                <button
+                  key={preset.label}
+                  type="button"
+                  className="btn"
+                  style={{ textAlign: "left" }}
+                  onClick={() => {
+                    void setSnooze(sheetItem.id, preset.ts);
+                    setActiveSheet(null);
+                    showToast(`Snoozed until ${preset.label.split(" (")[0]} ⏰`);
+                  }}
+                >
+                  ⏰ {preset.label}
+                </button>
+              ))}
+              {sheetItem.snoozedUntil !== undefined && (
+                <button
+                  type="button"
+                  className="btn pri"
+                  onClick={() => {
+                    void setSnooze(sheetItem.id, undefined);
+                    setActiveSheet(null);
+                    showToast("Unsnoozed ✓");
+                  }}
+                >
+                  Wake up now (unsnooze)
+                </button>
+              )}
+            </div>
+            <div className="row">
+              <span className="sp" />
+              <button
+                type="button"
+                className="btn"
+                onClick={() => setActiveSheet(null)}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
+
+        {activeSheet?.kind === "multiLinks" && (
+          <div>
+            <h2>Split {activeSheet.urls.length} pasted links?</h2>
+            <p className="mut" style={{ margin: "0 0 12px" }}>
+              We detected {activeSheet.urls.length} URLs. Save each as its own
+              enriched link card, or keep them together as one note.
+            </p>
+            <div className="row" style={{ gap: "8px", flexWrap: "wrap" }}>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  const raw = activeSheet.raw;
+                  setActiveSheet(null);
+                  void captureText(raw, undefined, { forceNote: true });
+                }}
+              >
+                Save as 1 note
+              </button>
+              <span className="sp" />
+              <button
+                type="button"
+                className="btn pri"
+                onClick={() => {
+                  const { urls, inlineTags } = activeSheet;
+                  setActiveSheet(null);
+                  void captureLinks(urls, inlineTags);
+                }}
+              >
+                Split into {activeSheet.urls.length} cards
+              </button>
+            </div>
+          </div>
         )}
 
         {activeSheet?.kind === "palette" && (

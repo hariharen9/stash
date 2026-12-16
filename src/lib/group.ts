@@ -1,6 +1,28 @@
+import { detectLinkMeta } from "./linkKinds";
 import type { FilterType, SortType, StashItem } from "./types";
 
 const DAY_MS = 86_400_000;
+
+/** Return true if an item is currently snoozed into the future. */
+export function isCurrentlySnoozed(
+  item: Pick<StashItem, "snoozedUntil">,
+  now = Date.now(),
+): boolean {
+  return item.snoozedUntil !== undefined && item.snoozedUntil > now;
+}
+
+/** Return true if a link item is a video (YouTube or Vimeo). */
+export function isVideoItem(item: Pick<StashItem, "type" | "url">): boolean {
+  if (item.type !== "link" || !item.url) return false;
+  const kind = detectLinkMeta(item.url).kind;
+  return kind === "youtube" || kind === "vimeo";
+}
+
+/** Return true if a link item is a PDF document. */
+export function isPdfItem(item: Pick<StashItem, "type" | "url">): boolean {
+  if (item.type !== "link" || !item.url) return false;
+  return detectLinkMeta(item.url).kind === "pdf";
+}
 
 /** Format a timestamp into "Today", "Yesterday", or a short locale date. */
 export function dayLabel(timestamp: number, now = Date.now()): string {
@@ -24,15 +46,25 @@ export function timeAgo(timestamp: number, now = Date.now()): string {
 }
 
 /** Count items matching a given library filter. */
-export function countForFilter(items: StashItem[], filter: FilterType): number {
+export function countForFilter(
+  items: StashItem[],
+  filter: FilterType,
+  now = Date.now(),
+): number {
   return items.filter((i) => {
     if (filter === "trash") return Boolean(i.trashedAt);
     if (i.trashedAt) return false;
     if (filter === "archived") return i.archived;
     if (i.archived) return false;
+    const snoozed = isCurrentlySnoozed(i, now);
+    if (filter === "snoozed") return snoozed;
+    if (snoozed) return false;
     if (filter === "all") return true;
     if (filter === "pinned") return i.pinned;
     if (filter === "unread") return !i.read;
+    if (filter === "untagged") return i.tags.length === 0;
+    if (filter === "videos") return isVideoItem(i);
+    if (filter === "pdfs") return isPdfItem(i);
     return i.type === filter;
   }).length;
 }
@@ -48,16 +80,29 @@ export function collectTags(items: StashItem[]): string[] {
   return [...set].sort();
 }
 
+function effectiveTimestamp(item: StashItem, now: number): number {
+  if (item.snoozedUntil !== undefined && item.snoozedUntil <= now) {
+    return Math.max(item.createdAt, item.snoozedUntil);
+  }
+  return item.createdAt;
+}
+
 /** Sort items with pinned always first, then by the selected sort mode. */
-export function sortItems(items: StashItem[], sort: SortType): StashItem[] {
+export function sortItems(
+  items: StashItem[],
+  sort: SortType,
+  now = Date.now(),
+): StashItem[] {
   return [...items].sort((a, b) => {
     const pinDiff = Number(b.pinned) - Number(a.pinned);
     if (pinDiff !== 0) return pinDiff;
-    if (sort === "old") return a.createdAt - b.createdAt;
+    if (sort === "old") {
+      return effectiveTimestamp(a, now) - effectiveTimestamp(b, now);
+    }
     if (sort === "az") {
       return (a.title || a.text || "").localeCompare(b.title || b.text || "");
     }
-    return b.createdAt - a.createdAt;
+    return effectiveTimestamp(b, now) - effectiveTimestamp(a, now);
   });
 }
 
@@ -78,7 +123,7 @@ export function groupItems(
       ? "★ Pinned"
       : sort === "az"
         ? "A to Z"
-        : dayLabel(item.createdAt, now);
+        : dayLabel(effectiveTimestamp(item, now), now);
     const list = map.get(key);
     if (list) list.push(item);
     else map.set(key, [item]);

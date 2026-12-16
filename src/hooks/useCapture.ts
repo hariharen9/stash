@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { computeAutoTags } from "../lib/autoTag";
 import { processImageFile } from "../lib/images";
 import {
   drainSharedPayloads,
@@ -6,18 +7,21 @@ import {
 } from "../lib/offlineQueue";
 import {
   extractInlineTags,
+  extractMultipleUrls,
   fallbackTitleFromUrl,
   getHostname,
   isUrl,
   normalizeUrl,
 } from "../lib/url";
-import type { StashItem } from "../lib/types";
+import type { DomainTagRule, StashItem } from "../lib/types";
 
 export interface UseCaptureOptions {
   enabled: boolean;
   isOnline: boolean;
   imageStorageEnabled: boolean;
   imagesOwnerOnly?: boolean;
+  autoTagEnabled?: boolean;
+  domainTagRules?: DomainTagRule[];
   items: StashItem[];
   createItem: (payload: {
     type: "text" | "link" | "image";
@@ -36,6 +40,7 @@ export interface UseCaptureOptions {
   enqueueOffline: (item: QueuedSave) => Promise<void>;
   onToast: (msg: string, actionLabel?: string, onAction?: () => void) => void;
   onItemSaved?: (id: string) => void;
+  onPromptMultiLinks?: (urls: string[], inlineTags: string[], raw: string) => void;
 }
 
 /** Handle text, link, image, paste-anywhere, drag-and-drop, and PWA share_target capture. */
@@ -44,84 +49,150 @@ export function useCapture({
   isOnline,
   imageStorageEnabled,
   imagesOwnerOnly = false,
+  autoTagEnabled = true,
+  domainTagRules = [],
   items,
   createItem,
   uploadImageBlob,
   enqueueOffline,
   onToast,
   onItemSaved,
+  onPromptMultiLinks,
 }: UseCaptureOptions) {
   const [isDragging, setIsDragging] = useState(false);
   const dragDepthRef = useRef(0);
 
+  const saveSingleLink = useCallback(
+    async (
+      url: string,
+      inlineTags: string[],
+      opts?: { silent?: boolean; customSuccessMsg?: string },
+    ): Promise<"saved" | "duplicate" | "queued"> => {
+      const now = Date.now();
+      const siteName = getHostname(url);
+      const autoTags = computeAutoTags(url, {
+        enabled: autoTagEnabled,
+        domainRules: domainTagRules,
+      });
+      const mergedTags = [...new Set([...inlineTags, ...autoTags])];
+      const existing = items.find((i) => i.url === url);
+
+      if (!isOnline) {
+        if (existing) {
+          if (!opts?.silent) {
+            onToast("Already saved", "Open", () => {
+              window.open(url, "_blank", "noopener");
+            });
+          }
+          return "duplicate";
+        }
+        const localId = `q-${now}-${Math.random().toString(36).slice(2)}`;
+        await enqueueOffline({
+          localId,
+          type: "link",
+          text: "",
+          url,
+          title: fallbackTitleFromUrl(url),
+          siteName,
+          tags: mergedTags,
+          createdAt: now,
+        });
+        onItemSaved?.(localId);
+        if (!opts?.silent) onToast("Queued offline ⏳");
+        return "queued";
+      }
+
+      try {
+        const res = await createItem({
+          type: "link",
+          text: "",
+          url,
+          siteName,
+          tags: mergedTags,
+        });
+        onItemSaved?.(res.id);
+        if (res.duplicate) {
+          if (!opts?.silent) {
+            onToast("Already saved, moved to top", "Open", () => {
+              window.open(url, "_blank", "noopener");
+            });
+          }
+          return "duplicate";
+        }
+        if (!opts?.silent) onToast(opts?.customSuccessMsg ?? "Saved ✓");
+        return "saved";
+      } catch {
+        const localId = `q-${now}-${Math.random().toString(36).slice(2)}`;
+        await enqueueOffline({
+          localId,
+          type: "link",
+          text: "",
+          url,
+          title: fallbackTitleFromUrl(url),
+          siteName,
+          tags: mergedTags,
+          createdAt: now,
+        });
+        onItemSaved?.(localId);
+        if (!opts?.silent) onToast("Queued offline ⏳");
+        return "queued";
+      }
+    },
+    [
+      autoTagEnabled,
+      domainTagRules,
+      items,
+      isOnline,
+      enqueueOffline,
+      createItem,
+      onToast,
+      onItemSaved,
+    ],
+  );
+
+  const captureLinks = useCallback(
+    async (urls: string[], inlineTags: string[]) => {
+      if (!enabled || urls.length === 0) return;
+      let savedCount = 0;
+      let queuedCount = 0;
+      for (const url of urls) {
+        const result = await saveSingleLink(url, inlineTags, { silent: true });
+        if (result === "queued") queuedCount++;
+        else savedCount++;
+      }
+      if (queuedCount > 0 && savedCount === 0) {
+        onToast(`Queued ${queuedCount} links offline ⏳`);
+      } else {
+        onToast(`Saved ${urls.length} links ✓`);
+      }
+    },
+    [enabled, saveSingleLink, onToast],
+  );
+
   const captureText = useCallback(
-    async (raw: string, customSuccessMsg?: string) => {
+    async (
+      raw: string,
+      customSuccessMsg?: string,
+      options?: { forceNote?: boolean },
+    ) => {
+      if (!enabled) return;
+      if (!options?.forceNote && onPromptMultiLinks) {
+        const multi = extractMultipleUrls(raw || "");
+        if (multi) {
+          onPromptMultiLinks(multi.urls, multi.inlineTags, raw);
+          return;
+        }
+      }
+
       const { cleanText: trimmed, tags: inlineTags } = extractInlineTags(
         raw || "",
       );
       if (!trimmed && inlineTags.length === 0) return;
-      if (!enabled) return;
 
       const now = Date.now();
-      if (isUrl(trimmed)) {
+      if (!options?.forceNote && isUrl(trimmed)) {
         const url = normalizeUrl(trimmed);
-        const siteName = getHostname(url);
-        const existing = items.find((i) => i.url === url);
-
-        if (!isOnline) {
-          if (existing) {
-            onToast("Already saved", "Open", () => {
-              window.open(url, "_blank", "noopener");
-            });
-            return;
-          }
-          const localId = `q-${now}-${Math.random().toString(36).slice(2)}`;
-          await enqueueOffline({
-            localId,
-            type: "link",
-            text: "",
-            url,
-            title: fallbackTitleFromUrl(url),
-            siteName,
-            tags: inlineTags,
-            createdAt: now,
-          });
-          onItemSaved?.(localId);
-          onToast("Queued offline ⏳");
-          return;
-        }
-
-        try {
-          const res = await createItem({
-            type: "link",
-            text: "",
-            url,
-            siteName,
-            tags: inlineTags,
-          });
-          onItemSaved?.(res.id);
-          if (res.duplicate) {
-            onToast("Already saved, moved to top", "Open", () => {
-              window.open(url, "_blank", "noopener");
-            });
-          } else {
-            onToast(customSuccessMsg ?? "Saved ✓");
-          }
-        } catch {
-          const localId = `q-${now}-${Math.random().toString(36).slice(2)}`;
-          await enqueueOffline({
-            localId,
-            type: "link",
-            text: "",
-            url,
-            title: fallbackTitleFromUrl(url),
-            siteName,
-            tags: inlineTags,
-            createdAt: now,
-          });
-          onItemSaved?.(localId);
-          onToast("Queued offline ⏳");
-        }
+        await saveSingleLink(url, inlineTags, { customSuccessMsg });
         return;
       }
 
@@ -162,7 +233,16 @@ export function useCapture({
         onToast("Queued offline ⏳");
       }
     },
-    [enabled, isOnline, items, enqueueOffline, createItem, onToast, onItemSaved],
+    [
+      enabled,
+      isOnline,
+      enqueueOffline,
+      createItem,
+      onToast,
+      onItemSaved,
+      onPromptMultiLinks,
+      saveSingleLink,
+    ],
   );
 
   const captureImage = useCallback(
@@ -358,5 +438,5 @@ export function useCapture({
     });
   }, [enabled, captureImage, captureText]);
 
-  return { isDragging, captureText, captureImage };
+  return { isDragging, captureText, captureLinks, captureImage };
 }

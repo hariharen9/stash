@@ -26,6 +26,7 @@ function docToItem(doc: ConvexItemDoc): StashItem {
     archived: doc.archived,
     read: doc.read,
     trashedAt: doc.trashedAt,
+    snoozedUntil: doc.snoozedUntil,
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
     loading: doc.loading,
@@ -58,6 +59,10 @@ export function useItems(
   const purgeMutation = useMutation(convexApi.items.purge);
   const emptyTrashMutation = useMutation(convexApi.items.emptyTrash);
   const bulkMutation = useMutation(convexApi.items.bulkUpdate);
+  const bulkImportMutation = useMutation(convexApi.items.bulkImport);
+  const setSnoozeMutation = useMutation(convexApi.items.setSnooze);
+  const renameTagMutation = useMutation(convexApi.items.renameTag);
+  const deleteTagMutation = useMutation(convexApi.items.deleteTag);
   const generateUploadUrl = useMutation(convexApi.files.generateUploadUrl);
 
   // Load cached items once for instant offline / pre-hydration rendering
@@ -220,6 +225,54 @@ export function useItems(
     [bulkMutation],
   );
 
+  const bulkImport = useCallback(
+    async (
+      batch: Array<{
+        type: "text" | "link";
+        text: string;
+        url?: string;
+        title?: string;
+        description?: string;
+        siteName?: string;
+        tags: string[];
+        pinned?: boolean;
+        archived?: boolean;
+        read?: boolean;
+        createdAt?: number;
+      }>,
+      opts: { skipDuplicates: boolean; enrichMissingMetadata: boolean },
+    ) => {
+      return await bulkImportMutation({
+        items: batch,
+        skipDuplicates: opts.skipDuplicates,
+        enrichMissingMetadata: opts.enrichMissingMetadata,
+      });
+    },
+    [bulkImportMutation],
+  );
+
+  const setSnooze = useCallback(
+    async (id: string, snoozedUntil?: number) => {
+      patchOptimistic(id, { snoozedUntil });
+      await setSnoozeMutation({ id, snoozedUntil });
+    },
+    [patchOptimistic, setSnoozeMutation],
+  );
+
+  const renameTag = useCallback(
+    async (fromTag: string, toTag: string) => {
+      return await renameTagMutation({ fromTag, toTag });
+    },
+    [renameTagMutation],
+  );
+
+  const deleteTag = useCallback(
+    async (tag: string) => {
+      return await deleteTagMutation({ tag });
+    },
+    [deleteTagMutation],
+  );
+
   const uploadImageBlob = useCallback(
     async (blob: Blob): Promise<string> => {
       const postUrl = await generateUploadUrl({});
@@ -248,6 +301,10 @@ export function useItems(
     purgeItem,
     emptyTrash,
     bulkUpdate,
+    bulkImport,
+    setSnooze,
+    renameTag,
+    deleteTag,
     uploadImageBlob,
   };
 }

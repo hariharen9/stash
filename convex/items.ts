@@ -254,6 +254,196 @@ export const setArchived = mutation({
   },
 });
 
+/** Snooze an item until a future timestamp, or clear its snooze. */
+export const setSnooze = mutation({
+  args: { id: v.id("items"), snoozedUntil: v.optional(v.number()) },
+  handler: async (ctx, args) => {
+    const userId = await requireOwner(ctx);
+    const item = await requireOwnedItem(ctx, userId, args.id);
+    await ctx.db.patch(item._id, {
+      snoozedUntil: args.snoozedUntil,
+      updatedAt: Date.now(),
+    });
+  },
+});
+
+/** Rename a tag or merge it into an existing tag across all owned items. */
+export const renameTag = mutation({
+  args: { fromTag: v.string(), toTag: v.string() },
+  handler: async (ctx, args) => {
+    const userId = await requireOwner(ctx);
+    const from = args.fromTag.trim().toLowerCase().replace(/^#/, "");
+    const to = args.toTag.trim().toLowerCase().replace(/^#/, "");
+    if (!from || !to || from === to) return { updated: 0 };
+
+    const docs = await ctx.db
+      .query("items")
+      .withIndex("by_owner_created", (q) => q.eq("ownerId", userId))
+      .collect();
+
+    const now = Date.now();
+    let updated = 0;
+    for (const item of docs) {
+      if (!item.tags.includes(from)) continue;
+      const nextTags = [
+        ...new Set(item.tags.map((t) => (t === from ? to : t))),
+      ];
+      await ctx.db.patch(item._id, {
+        tags: nextTags,
+        searchText: makeSearchText({
+          text: item.text,
+          title: item.title,
+          description: item.description,
+          url: item.url,
+          siteName: item.siteName,
+          tags: nextTags,
+        }),
+        updatedAt: now,
+      });
+      updated++;
+    }
+    return { updated };
+  },
+});
+
+/** Remove a tag from all owned items. */
+export const deleteTag = mutation({
+  args: { tag: v.string() },
+  handler: async (ctx, args) => {
+    const userId = await requireOwner(ctx);
+    const target = args.tag.trim().toLowerCase().replace(/^#/, "");
+    if (!target) return { updated: 0 };
+
+    const docs = await ctx.db
+      .query("items")
+      .withIndex("by_owner_created", (q) => q.eq("ownerId", userId))
+      .collect();
+
+    const now = Date.now();
+    let updated = 0;
+    for (const item of docs) {
+      if (!item.tags.includes(target)) continue;
+      const nextTags = item.tags.filter((t) => t !== target);
+      await ctx.db.patch(item._id, {
+        tags: nextTags,
+        searchText: makeSearchText({
+          text: item.text,
+          title: item.title,
+          description: item.description,
+          url: item.url,
+          siteName: item.siteName,
+          tags: nextTags,
+        }),
+        updatedAt: now,
+      });
+      updated++;
+    }
+    return { updated };
+  },
+});
+
+/** Bulk import links and notes (used by the Bookmark/CSV/JSON importer). */
+export const bulkImport = mutation({
+  args: {
+    items: v.array(
+      v.object({
+        type: v.union(v.literal("text"), v.literal("link")),
+        text: v.string(),
+        url: v.optional(v.string()),
+        title: v.optional(v.string()),
+        description: v.optional(v.string()),
+        siteName: v.optional(v.string()),
+        tags: v.array(v.string()),
+        pinned: v.optional(v.boolean()),
+        archived: v.optional(v.boolean()),
+        read: v.optional(v.boolean()),
+        createdAt: v.optional(v.number()),
+      }),
+    ),
+    skipDuplicates: v.optional(v.boolean()),
+    enrichMissingMetadata: v.optional(v.boolean()),
+  },
+  handler: async (ctx, args) => {
+    const userId = await requireOwner(ctx);
+    const now = Date.now();
+    const skipDupes = args.skipDuplicates ?? true;
+    const enrich = args.enrichMissingMetadata ?? false;
+
+    const existingDocs = await ctx.db
+      .query("items")
+      .withIndex("by_owner_created", (q) => q.eq("ownerId", userId))
+      .collect();
+    const existingUrls = new Set(
+      existingDocs.map((d) => d.url).filter((u): u is string => Boolean(u)),
+    );
+
+    let imported = 0;
+    let skipped = 0;
+
+    for (const entry of args.items) {
+      if (entry.type === "link" && entry.url) {
+        if (existingUrls.has(entry.url)) {
+          if (skipDupes) {
+            skipped++;
+            continue;
+          }
+        }
+        existingUrls.add(entry.url);
+      }
+
+      const createdAt = entry.createdAt ?? now;
+      const cleanTags = [
+        ...new Set(
+          entry.tags
+            .map((t) => t.trim().toLowerCase().replace(/^#/, ""))
+            .filter(Boolean),
+        ),
+      ];
+      const searchText = makeSearchText({
+        text: entry.text,
+        title: entry.title,
+        description: entry.description,
+        url: entry.url,
+        siteName: entry.siteName,
+        tags: cleanTags,
+      });
+
+      const needsMeta =
+        enrich && entry.type === "link" && Boolean(entry.url) && !entry.title;
+
+      const id = await ctx.db.insert("items", {
+        ownerId: userId,
+        type: entry.type,
+        text: entry.text,
+        url: entry.url,
+        title: entry.title,
+        description: entry.description,
+        siteName: entry.siteName,
+        tags: cleanTags,
+        pinned: entry.pinned ?? false,
+        archived: entry.archived ?? false,
+        read: entry.read ?? true,
+        loading: needsMeta,
+        searchText,
+        createdAt,
+        updatedAt: now,
+      });
+
+      if (needsMeta && entry.url) {
+        await ctx.scheduler.runAfter(
+          imported * 250,
+          internal.metadata.fetchLinkMetadata,
+          { itemId: id, url: entry.url },
+        );
+      }
+
+      imported++;
+    }
+
+    return { imported, skipped };
+  },
+});
+
 /** Move an item to Trash (sets trashedAt). */
 export const trash = mutation({
   args: { id: v.id("items") },

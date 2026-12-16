@@ -1,7 +1,14 @@
 import { makeFunctionReference } from "convex/server";
 import type { ConvexAuthApi } from "@convex-dev/auth/react";
 import type { useSignInWithUsernamePassword, useSignUpWithUsernamePassword } from "@convex-dev/auth/methods/username-password/react";
-import type { ItemType, StashSettings, ThemeType, SortType } from "./types";
+import type {
+  DomainTagRule,
+  ItemType,
+  PublicCollection,
+  SortType,
+  StashSettings,
+  ThemeType,
+} from "./types";
 
 export interface ConvexItemDoc {
   _id: string;
@@ -25,6 +32,7 @@ export interface ConvexItemDoc {
   archived: boolean;
   read: boolean;
   trashedAt?: number;
+  snoozedUntil?: number;
   loading?: boolean;
   isSeed?: boolean;
   searchText: string;
@@ -118,6 +126,42 @@ export const convexApi = {
       },
       null
     >("items:bulkUpdate"),
+    setSnooze: makeFunctionReference<
+      "mutation",
+      { id: string; snoozedUntil?: number },
+      null
+    >("items:setSnooze"),
+    renameTag: makeFunctionReference<
+      "mutation",
+      { fromTag: string; toTag: string },
+      { updated: number }
+    >("items:renameTag"),
+    deleteTag: makeFunctionReference<
+      "mutation",
+      { tag: string },
+      { updated: number }
+    >("items:deleteTag"),
+    bulkImport: makeFunctionReference<
+      "mutation",
+      {
+        items: Array<{
+          type: "text" | "link";
+          text: string;
+          url?: string;
+          title?: string;
+          description?: string;
+          siteName?: string;
+          tags: string[];
+          pinned?: boolean;
+          archived?: boolean;
+          read?: boolean;
+          createdAt?: number;
+        }>;
+        skipDuplicates?: boolean;
+        enrichMissingMetadata?: boolean;
+      },
+      { imported: number; skipped: number }
+    >("items:bulkImport"),
   },
   files: {
     generateUploadUrl: makeFunctionReference<
@@ -140,9 +184,51 @@ export const convexApi = {
         accent?: number;
         onboardingSeen?: boolean;
         installDismissed?: boolean;
+        autoTagEnabled?: boolean;
+        domainTagRules?: DomainTagRule[];
       },
       null
     >("settings:update"),
+  },
+  collections: {
+    listMine: makeFunctionReference<
+      "query",
+      Record<string, never>,
+      PublicCollection[]
+    >("collections:listMine"),
+    publish: makeFunctionReference<
+      "mutation",
+      { tag: string; title?: string },
+      { id: string; slug: string }
+    >("collections:publish"),
+    unpublish: makeFunctionReference<"mutation", { id: string }, null>(
+      "collections:unpublish",
+    ),
+    getPublic: makeFunctionReference<
+      "query",
+      { slug: string },
+      {
+        slug: string;
+        tag: string;
+        title: string;
+        createdAt: number;
+        items: Array<{
+          id: string;
+          type: ItemType;
+          text: string;
+          url?: string;
+          title?: string;
+          description?: string;
+          siteName?: string;
+          thumbnailUrl?: string;
+          faviconUrl?: string;
+          imageUrl?: string;
+          tags: string[];
+          pinned: boolean;
+          createdAt: number;
+        }>;
+      } | null
+    >("collections:getPublic"),
   },
   seed: {
     demo: makeFunctionReference<

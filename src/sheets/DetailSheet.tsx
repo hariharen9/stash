@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Copy, ExternalLink, Pencil, Star } from "lucide-react";
+import { Clock, Copy, ExternalLink, Pencil, Star } from "lucide-react";
 import type { StashItem } from "../lib/types";
 import type { CardAction } from "../components/ItemCard";
 import { detectLinkMeta } from "../lib/linkKinds";
@@ -287,6 +287,14 @@ export function DetailSheet({
             aria-hidden="true"
           />
           <span>{item.pinned ? "Unpin" : "Pin"}</span>
+        </button>
+        <button
+          type="button"
+          className="btn icon-btn"
+          onClick={() => onAction("snooze", item)}
+        >
+          <Clock size={15} strokeWidth={2.5} aria-hidden="true" />
+          <span>Snooze</span>
         </button>
         <button
           type="button"

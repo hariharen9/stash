@@ -1,5 +1,10 @@
 import type { FilterType, SortType, StashItem } from "./types";
-import { sortItems } from "./group";
+import {
+  isCurrentlySnoozed,
+  isPdfItem,
+  isVideoItem,
+  sortItems,
+} from "./group";
 
 /** Build the denormalized searchText string stored on items. */
 export function buildSearchText(parts: {
@@ -35,12 +40,24 @@ export function filterItems(
   const { filter, tag, query, sort } = opts;
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
 
+  const now = Date.now();
   const matched = items.filter((item) => {
     if (Boolean(item.trashedAt) !== (filter === "trash")) return false;
     if (filter !== "trash" && item.archived !== (filter === "archived"))
       return false;
+    const snoozed = isCurrentlySnoozed(item, now);
+    if (filter !== "trash" && filter !== "archived") {
+      if (filter === "snoozed") {
+        if (!snoozed) return false;
+      } else if (snoozed) {
+        return false;
+      }
+    }
     if (filter === "unread" && item.read) return false;
     if (filter === "pinned" && !item.pinned) return false;
+    if (filter === "untagged" && item.tags.length > 0) return false;
+    if (filter === "videos" && !isVideoItem(item)) return false;
+    if (filter === "pdfs" && !isPdfItem(item)) return false;
     if (
       (filter === "link" || filter === "text" || filter === "image") &&
       item.type !== filter
@@ -55,7 +72,7 @@ export function filterItems(
     return true;
   });
 
-  return sortItems(matched, sort);
+  return sortItems(matched, sort, now);
 }
 
 export interface HighlightSegment {

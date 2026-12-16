@@ -1,6 +1,11 @@
 import { countForFilter, collectTags } from "../lib/group";
 import { colorForString } from "../lib/url";
-import { FILTER_LIST, type FilterType, type StashItem } from "../lib/types";
+import {
+  FILTER_LIST,
+  SMART_FILTER_LIST,
+  type FilterType,
+  type StashItem,
+} from "../lib/types";
 
 interface FilterChipsProps {
   items: StashItem[];
@@ -10,6 +15,7 @@ interface FilterChipsProps {
   onToggleSelect: () => void;
   onSelectFilter: (filter: FilterType) => void;
   onSelectTag: (tag: string) => void;
+  onOpenTagManager: () => void;
 }
 
 /** Library filter chips with counts and tag filter chips (horizontal on mobile, sidebar on desktop). */
@@ -21,6 +27,7 @@ export function FilterChips({
   onToggleSelect,
   onSelectFilter,
   onSelectTag,
+  onOpenTagManager,
 }: FilterChipsProps) {
   const tags = collectTags(items);
 
@@ -45,9 +52,32 @@ export function FilterChips({
           <span className="n">{countForFilter(items, filter)}</span>
         </button>
       ))}
+      <div className="grp">Smart Views</div>
+      {SMART_FILTER_LIST.map(([filter, label]) => (
+        <button
+          key={filter}
+          type="button"
+          className={`chip${activeFilter === filter && !activeTag ? " on" : ""}`}
+          onClick={() => onSelectFilter(filter)}
+        >
+          <span>{label}</span>
+          <span className="n">{countForFilter(items, filter)}</span>
+        </button>
+      ))}
       {tags.length > 0 && (
         <>
-          <div className="grp">Tags</div>
+          <div className="grp row" style={{ paddingRight: "4px" }}>
+            <span>Tags</span>
+            <span className="sp" />
+            <button
+              type="button"
+              className="tag"
+              style={{ fontSize: "10px", padding: "2px 6px" }}
+              onClick={onOpenTagManager}
+            >
+              Manage
+            </button>
+          </div>
           <div className="taglist">
             {tags.map((tag) => (
               <button
