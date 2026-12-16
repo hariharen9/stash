@@ -157,9 +157,11 @@ export function Timeline({
             <ComparisonTable
               items={visibleItems}
               onOpenDetail={onOpenDetail}
+              onSelectTag={onSelectTag}
               onSetStatus={onSetStatus}
               onQuickNote={onQuickNote}
               onAction={onAction}
+              onContextMenu={onContextMenu}
             />
           ) : (
             groups.map((group) => (

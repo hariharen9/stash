@@ -26,9 +26,9 @@ export const ITEM_STATUS_LIST: ReadonlyArray<{
   color: string;
 }> = [
   { value: "shortlisted", label: "★ Shortlisted", color: "#ffd93d" },
-  { value: "contacted", label: "📞 Contacted", color: "#74c0fc" },
-  { value: "visited", label: "✓ Visited", color: "#8ce99a" },
-  { value: "ruled_out", label: "✕ Ruled out", color: "#ffc9c9" },
+  { value: "contacted", label: "📌 Follow up", color: "#74c0fc" },
+  { value: "visited", label: "✓ Done", color: "#8ce99a" },
+  { value: "ruled_out", label: "✕ Passed", color: "#ffc9c9" },
 ];
 
 export interface DomainTagRule {

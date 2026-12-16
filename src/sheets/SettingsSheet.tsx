@@ -325,7 +325,7 @@ export function SettingsSheet({
               <input
                 className="fld"
                 style={{ margin: 0, flex: 1 }}
-                placeholder="Keyword (e.g. 3bhk, indiranagar)"
+                placeholder="Keyword (e.g. tutorial, recipe)"
                 aria-label="Rule keyword"
                 value={kwText}
                 onChange={(ev) => setKwText(ev.target.value)}
@@ -333,7 +333,7 @@ export function SettingsSheet({
               <input
                 className="fld"
                 style={{ margin: 0, width: "120px" }}
-                placeholder="#3bhk"
+                placeholder="#guide"
                 aria-label="Keyword rule tag"
                 value={kwTag}
                 onChange={(ev) => setKwTag(ev.target.value)}

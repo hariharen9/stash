@@ -257,7 +257,7 @@ export function ItemCard({
               type="button"
               className="badge"
               data-a="status"
-              data-tip="Cycle status (Shortlisted → Contacted → Visited → Ruled out)"
+              data-tip="Cycle status (Shortlisted → Follow up → Done → Passed)"
               style={{
                 background: statusMeta ? statusMeta.color : "var(--card)",
                 cursor: "pointer",
@@ -275,6 +275,23 @@ export function ItemCard({
         })()}
         <span className="sp" />
         <span className="mut">{timeAgo(item.createdAt)}</span>
+        {!item.trashedAt && !isSelecting && (
+          <button
+            type="button"
+            className="btn"
+            data-a="del"
+            data-tip="Move to Trash"
+            aria-label="Delete"
+            style={{
+              padding: "2px 6px",
+              boxShadow: "none",
+              marginLeft: "4px",
+            }}
+            onClick={() => onAction("del", item)}
+          >
+            <Trash2 size={13} strokeWidth={2.5} aria-hidden="true" />
+          </button>
+        )}
       </div>
 
       {item.type === "link" && (
@@ -294,29 +311,76 @@ export function ItemCard({
                 <div className="pdf-sheet-cta">Click to view document →</div>
               </div>
             </div>
-          ) : (
+          ) : effectiveThumb && !thumbFailed ? (
             <div
-              className={`thumb${effectiveThumb && !thumbFailed ? " thumb-rich" : ""}`}
+              className="thumb thumb-rich"
               style={{ backgroundColor: colorForString(site || "?") }}
             >
-              {effectiveThumb && !thumbFailed ? (
-                <>
-                  <img
-                    className="thumb-img"
-                    src={effectiveThumb}
-                    alt=""
-                    loading="lazy"
-                    onError={() => setThumbFailed(true)}
-                  />
-                  {ytId && (
-                    <span className="yt-play" aria-hidden="true">
-                      ▶
-                    </span>
-                  )}
-                </>
-              ) : (
-                (site || "?")[0].toUpperCase()
+              <img
+                className="thumb-img"
+                src={effectiveThumb}
+                alt=""
+                loading="lazy"
+                onError={() => setThumbFailed(true)}
+              />
+              {ytId && (
+                <span className="yt-play" aria-hidden="true">
+                  ▶
+                </span>
               )}
+            </div>
+          ) : (
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "10px",
+                padding: "9px 12px",
+                marginBottom: "8px",
+                border: "2px solid var(--ink)",
+                borderRadius: "10px",
+                background: `color-mix(in srgb, ${colorForString(site || "?")} 26%, var(--bg))`,
+              }}
+            >
+              <span
+                style={{
+                  width: "26px",
+                  height: "26px",
+                  flex: "0 0 26px",
+                  borderRadius: "7px",
+                  border: "2px solid var(--ink)",
+                  background: colorForString(site || "?"),
+                  color: "#161616",
+                  fontWeight: 800,
+                  fontSize: "13px",
+                  display: "grid",
+                  placeItems: "center",
+                  overflow: "hidden",
+                }}
+              >
+                {item.faviconUrl && !faviconFailed ? (
+                  <img
+                    src={item.faviconUrl}
+                    alt=""
+                    style={{ width: "16px", height: "16px", objectFit: "contain" }}
+                    onError={() => setFaviconFailed(true)}
+                  />
+                ) : (
+                  (site || "?")[0].toUpperCase()
+                )}
+              </span>
+              <span
+                style={{
+                  fontFamily: '"DM Mono", monospace',
+                  fontSize: "12px",
+                  fontWeight: 600,
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {site}
+              </span>
             </div>
           )}
           {item.loading ? (
@@ -368,7 +432,7 @@ export function ItemCard({
                 <input
                   className="fld"
                   style={{ margin: 0, flex: 1, padding: "5px 8px", fontSize: "13px" }}
-                  placeholder="e.g. ₹85L · 2BHK · East facing · Called broker"
+                  placeholder="Add a quick note…"
                   autoFocus
                   value={noteDraft}
                   onChange={(ev) => setNoteDraft(ev.target.value)}
@@ -654,16 +718,6 @@ export function ItemCard({
                 onClick={() => onAction("edit", item)}
               >
                 <Pencil size={15} strokeWidth={2.5} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                className="btn"
-                data-a="del"
-                data-tip="Delete"
-                aria-label="Delete"
-                onClick={() => onAction("del", item)}
-              >
-                <Trash2 size={15} strokeWidth={2.5} aria-hidden="true" />
               </button>
             </>
           )}

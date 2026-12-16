@@ -66,7 +66,7 @@ Stash lets every user bring their own backend in under 5 minutes without provisi
 
 ### Organization, Notes & Todos
 
-- **Inline Quick Notes & Workflow Status:** Add personal notes (like price, specs, or broker contact) directly on link cards without opening a modal, and track stages (`★ Shortlisted`, `📞 Contacted`, `✓ Visited`, `✕ Ruled out`).
+- **Inline Quick Notes & Workflow Status:** Add personal notes directly on link cards without opening a modal, and track stages (`★ Shortlisted`, `📌 Follow up`, `✓ Done`, `✕ Passed`).
 - **Comparison Table View (`Cards | Table`):** Switch any filtered view or tag into a side-by-side comparison table with inline note editing and status dropdowns (works cleanly on both desktop and mobile).
 - **Sites / Portals Filter:** Automatically groups saved links by domain (e.g. `99acres.com`, `magicbricks.com`, `github.com`) in the sidebar.
 - **Interactive card checklists:** `- [ ]` and `- [x]` lines render as real clickable checkboxes directly inside timeline cards and the detail modal, complete with a live `X/Y done` progress pill.

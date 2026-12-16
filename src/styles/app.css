@@ -667,7 +667,11 @@ mark {
 }
 
 .acts .btn[data-tip]:hover::after,
-.acts .btn[data-tip]:focus-visible::after {
+.acts .btn[data-tip]:focus-visible::after,
+.cmp-actions .btn[data-tip]:hover::after,
+.cmp-actions .btn[data-tip]:focus-visible::after,
+.card .row .btn[data-tip]:hover::after,
+.card .row .btn[data-tip]:focus-visible::after {
   content: attr(data-tip);
   position: absolute;
   bottom: calc(100% + 7px);
@@ -681,7 +685,7 @@ mark {
   font: 500 11px "DM Mono", monospace;
   white-space: nowrap;
   box-shadow: 2px 2px 0 var(--ac);
-  z-index: 30;
+  z-index: 40;
   pointer-events: none;
 }
 
@@ -692,7 +696,11 @@ mark {
 }
 
 .acts .btn:last-child[data-tip]:hover::after,
-.acts .btn:last-child[data-tip]:focus-visible::after {
+.acts .btn:last-child[data-tip]:focus-visible::after,
+.cmp-actions .btn:last-child[data-tip]:hover::after,
+.cmp-actions .btn:last-child[data-tip]:focus-visible::after,
+.card .row .btn:last-child[data-tip]:hover::after,
+.card .row .btn:last-child[data-tip]:focus-visible::after {
   left: auto;
   right: 0;
   transform: none;
@@ -1113,9 +1121,9 @@ pre {
     );
   }
   .head-in {
-    max-width: 1240px;
+    max-width: 1560px;
     margin: 0 auto;
-    padding: 10px 28px;
+    padding: 10px 24px;
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
@@ -1143,12 +1151,12 @@ pre {
     grid-row: 1;
   }
   main {
-    max-width: 1240px;
+    max-width: 1560px;
     margin: 0 auto;
-    padding: 18px 28px 64px;
+    padding: 18px 24px 64px;
     display: grid;
-    grid-template-columns: clamp(200px, 18vw, 240px) minmax(0, 1fr);
-    column-gap: 26px;
+    grid-template-columns: clamp(200px, 17vw, 240px) minmax(0, 1fr);
+    column-gap: 24px;
     align-items: start;
   }
   .content {
@@ -1158,8 +1166,8 @@ pre {
   .side {
     position: fixed;
     top: calc(env(safe-area-inset-top, 0px) + var(--head, 68px) + 18px);
-    left: max(28px, calc((100% - 1240px) / 2 + 28px));
-    width: clamp(200px, 18vw, 240px);
+    left: max(24px, calc((100% - 1560px) / 2 + 24px));
+    width: clamp(200px, 17vw, 240px);
     height: calc(100dvh - var(--head, 68px) - 36px);
     overflow: hidden;
     display: flex;
@@ -1297,11 +1305,11 @@ pre {
     max-width: none;
   }
   #out .list {
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
     align-items: start;
   }
   .grid #out .list {
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
     gap: 10px;
   }
   .card {
@@ -1310,14 +1318,17 @@ pre {
   .card:hover {
     z-index: 2;
   }
+  .acts {
+    gap: 4px;
+  }
   .acts .btn {
-    padding: 4px 9px;
-    font-size: 15px;
+    padding: 4px 7px;
+    font-size: 14px;
   }
   .acts .btn.act-copy,
   .acts .btn.act-open {
-    padding: 5px 13px;
-    font-size: 14px;
+    padding: 5px 10px;
+    font-size: 13px;
   }
   .sb {
     align-items: center;
@@ -1841,4 +1852,76 @@ pre {
   margin-top: 14px;
   padding-top: 12px;
   border-top: 2px dashed var(--ink);
+}
+
+/* Comparison table view (zero horizontal scroll on desktop & mobile) */
+.cmp-wrap {
+  width: 100%;
+  max-width: 100%;
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  box-shadow: var(--sh);
+  background: var(--card);
+  overflow: visible;
+}
+
+.cmp-head {
+  display: grid;
+  grid-template-columns: minmax(0, 2.1fr) minmax(0, 1.3fr) 142px minmax(0, 1.1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 11px 14px;
+  background: color-mix(in srgb, var(--ac) 35%, var(--bg));
+  border-bottom: 3px solid var(--ink);
+  border-radius: 13px 13px 0 0;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.cmp-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2.1fr) minmax(0, 1.3fr) 142px minmax(0, 1.1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 14px;
+  border-bottom: 2px solid color-mix(in srgb, var(--ink) 14%, transparent);
+}
+
+.cmp-row:last-child {
+  border-bottom: none;
+  border-radius: 0 0 13px 13px;
+}
+
+.cmp-row.is-pinned {
+  background: color-mix(in srgb, var(--ac) 12%, var(--card));
+}
+
+.cmp-cell {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cmp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  justify-content: flex-end;
+}
+
+@media (max-width: 959px) {
+  .cmp-head {
+    display: none;
+  }
+
+  .cmp-row {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 14px;
+  }
+
+  .cmp-actions {
+    justify-content: flex-start;
+  }
 }

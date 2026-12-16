@@ -134,7 +134,7 @@ export function CaptureBar({
             <input
               className="fld"
               style={{ margin: 0, padding: "2px 8px", width: "130px", fontSize: "12px" }}
-              placeholder="e.g. house-hunt"
+              placeholder="e.g. project, reading"
               autoFocus
               value={projectDraft}
               onChange={(ev) => setProjectDraft(ev.target.value)}
