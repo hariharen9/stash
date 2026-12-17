@@ -6,15 +6,23 @@ import { openDB } from "idb";
 
 declare let self: ServiceWorkerGlobalScope;
 
+const manifest = self.__WB_MANIFEST;
 cleanupOutdatedCaches();
-precacheAndRoute(self.__WB_MANIFEST);
+precacheAndRoute(manifest);
 
-// SPA navigation fallback
-const handler = createHandlerBoundToURL("/index.html");
-const navigationRoute = new NavigationRoute(handler, {
-  denylist: [/^\/share$/, /^\/robots\.txt$/, /^\/sitemap\.xml$/],
-});
-registerRoute(navigationRoute);
+// SPA navigation fallback (only when index.html is precached, e.g. production builds)
+if (
+  manifest.some((entry) => {
+    const url = typeof entry === "string" ? entry : entry.url;
+    return url === "/index.html" || url === "index.html";
+  })
+) {
+  const handler = createHandlerBoundToURL("/index.html");
+  const navigationRoute = new NavigationRoute(handler, {
+    denylist: [/^\/share$/, /^\/robots\.txt$/, /^\/sitemap\.xml$/],
+  });
+  registerRoute(navigationRoute);
+}
 
 const DB_NAME = "stash-offline-v1";
 const DB_VERSION = 1;

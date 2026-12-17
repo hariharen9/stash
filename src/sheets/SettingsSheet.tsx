@@ -80,7 +80,9 @@ export function SettingsSheet({
         <span className="mut">Personalize your Stash</span>
       </div>
 
-      <section className="set-card">
+      <div className="set-cols">
+        <div className="set-col">
+          <section className="set-card">
         <div className="set-sec-ttl">Appearance</div>
 
         <div className="set-row">
@@ -172,6 +174,78 @@ export function SettingsSheet({
         </div>
       </section>
 
+      <section className="set-card">
+        <div className="set-sec-ttl">Data & Tools</div>
+        <div className="set-tools-grid">
+          <button
+            type="button"
+            className="btn icon-btn"
+            onClick={() => {
+              onClose();
+              onOpenImportExport("import");
+            }}
+          >
+            <Upload size={15} strokeWidth={2.5} aria-hidden="true" />
+            <span>Import bookmarks</span>
+          </button>
+
+          <button
+            type="button"
+            className="btn icon-btn"
+            onClick={() => {
+              onClose();
+              onOpenImportExport("export");
+            }}
+          >
+            <Download size={15} strokeWidth={2.5} aria-hidden="true" />
+            <span>Export library</span>
+          </button>
+
+          {hasSampleItems ? (
+            <button
+              type="button"
+              className="btn icon-btn"
+              onClick={onUnloadSamples}
+            >
+              <Trash2 size={15} strokeWidth={2.5} aria-hidden="true" />
+              <span>Unload sample items</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn icon-btn"
+              onClick={onLoadSamples}
+            >
+              <Sparkles size={15} strokeWidth={2.5} aria-hidden="true" />
+              <span>Load sample items</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            className="btn icon-btn"
+            onClick={() => {
+              onClose();
+              onOpenPalette();
+            }}
+          >
+            <Command size={15} strokeWidth={2.5} aria-hidden="true" />
+            <span>Command palette</span>
+          </button>
+
+          <button
+            type="button"
+            className="btn icon-btn"
+            onClick={() => onUpdate({ onboardingSeen: false })}
+          >
+            <Database size={15} strokeWidth={2.5} aria-hidden="true" />
+            <span>Show welcome guide</span>
+          </button>
+        </div>
+      </section>
+        </div>
+
+        <div className="set-col">
       <section className="set-card">
         <div className="set-sec-ttl">Library & Capture</div>
 
@@ -454,76 +528,8 @@ export function SettingsSheet({
           </div>
         )}
       </section>
-
-      <section className="set-card">
-        <div className="set-sec-ttl">Data & Tools</div>
-        <div className="set-tools-grid">
-          <button
-            type="button"
-            className="btn icon-btn"
-            onClick={() => {
-              onClose();
-              onOpenImportExport("import");
-            }}
-          >
-            <Upload size={15} strokeWidth={2.5} aria-hidden="true" />
-            <span>Import bookmarks</span>
-          </button>
-
-          <button
-            type="button"
-            className="btn icon-btn"
-            onClick={() => {
-              onClose();
-              onOpenImportExport("export");
-            }}
-          >
-            <Download size={15} strokeWidth={2.5} aria-hidden="true" />
-            <span>Export library</span>
-          </button>
-
-          {hasSampleItems ? (
-            <button
-              type="button"
-              className="btn icon-btn"
-              onClick={onUnloadSamples}
-            >
-              <Trash2 size={15} strokeWidth={2.5} aria-hidden="true" />
-              <span>Unload sample items</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="btn icon-btn"
-              onClick={onLoadSamples}
-            >
-              <Sparkles size={15} strokeWidth={2.5} aria-hidden="true" />
-              <span>Load sample items</span>
-            </button>
-          )}
-
-          <button
-            type="button"
-            className="btn icon-btn"
-            onClick={() => {
-              onClose();
-              onOpenPalette();
-            }}
-          >
-            <Command size={15} strokeWidth={2.5} aria-hidden="true" />
-            <span>Command palette</span>
-          </button>
-
-          <button
-            type="button"
-            className="btn icon-btn"
-            onClick={() => onUpdate({ onboardingSeen: false })}
-          >
-            <Database size={15} strokeWidth={2.5} aria-hidden="true" />
-            <span>Show welcome guide</span>
-          </button>
         </div>
-      </section>
+      </div>
 
       <div className="set-note">
         📲 Installed Android PWAs support system Share Target; iOS Safari uses

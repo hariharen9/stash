@@ -18,6 +18,7 @@ import { DropOverlay } from "./components/DropOverlay";
 import { Header } from "./components/Header";
 import { InstallBanner } from "./components/InstallBanner";
 import type { CardAction } from "./components/ItemCard";
+import { NotFoundPage } from "./components/NotFoundPage";
 import { PublicCollectionView } from "./components/PublicCollectionView";
 import { Sheet } from "./components/Sheet";
 import { Sidebar } from "./components/Sidebar";
@@ -105,12 +106,15 @@ function getSnoozePresets(now = Date.now()) {
 }
 
 export function App() {
-  const publicMatch =
-    typeof window !== "undefined"
-      ? window.location.pathname.match(/^\/s\/([a-z0-9]+)$/i)
-      : null;
+  const pathname =
+    typeof window !== "undefined" ? window.location.pathname : "/";
+  const publicMatch = pathname.match(/^\/s\/([a-z0-9]+)$/i);
   if (publicMatch) {
     return <PublicCollectionView slug={publicMatch[1]} />;
+  }
+
+  if (pathname !== "/" && pathname !== "/index.html" && pathname !== "/share") {
+    return <NotFoundPage />;
   }
 
   return <AuthenticatedApp />;
@@ -119,6 +123,17 @@ export function App() {
 function AuthenticatedApp() {
   const { isLoading: authLoading, isAuthenticated } = useConvexAuth();
   const { signOut } = useAuthActions();
+  const hasConvexUrl = Boolean(import.meta.env.VITE_CONVEX_URL);
+  const [backendTimedOut, setBackendTimedOut] = useState(false);
+
+  useEffect(() => {
+    if (!authLoading) {
+      setBackendTimedOut(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setBackendTimedOut(true), 5000);
+    return () => window.clearTimeout(timer);
+  }, [authLoading]);
 
   const [filter, setFilter] = useState<FilterType>("all");
   const [tag, setTag] = useState<string | null>(null);
@@ -639,6 +654,44 @@ function AuthenticatedApp() {
     const nextText = lines.join("\n");
     void updateItem(item.id, { text: nextText });
   };
+
+  if (!hasConvexUrl || (authLoading && backendTimedOut)) {
+    return (
+      <div className="splash-wrap" role="alert" aria-label="Backend unavailable">
+        <div className="splash-card" style={{ maxWidth: "420px" }}>
+          <div className="splash-top">
+            <span className="logo">Stash</span>
+            <span
+              className="badge"
+              style={{ background: "#ffa94d", color: "#161616" }}
+            >
+              ⚠ Backend unavailable
+            </span>
+          </div>
+          <h2 style={{ margin: "6px 0 4px", fontSize: "20px" }}>
+            {hasConvexUrl
+              ? "Couldn’t reach your Convex backend"
+              : "Convex URL is not configured"}
+          </h2>
+          <p className="mut" style={{ margin: "0 0 12px", lineHeight: 1.45 }}>
+            {hasConvexUrl
+              ? "The backend is taking too long to respond. Make sure your Convex deployment is running (npx convex dev) or check your internet connection."
+              : "Set VITE_CONVEX_URL in .env.local (or run npx convex dev) to connect Stash to your backend."}
+          </p>
+          <div className="row" style={{ gap: "8px" }}>
+            <button
+              type="button"
+              className="btn pri"
+              style={{ flex: 1 }}
+              onClick={() => window.location.reload()}
+            >
+              Retry connection
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (authLoading) {
     return (
